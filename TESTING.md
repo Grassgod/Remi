@@ -79,9 +79,9 @@ API/store 测试可参考 [issues API 测试](tests/unit/multiremi/multiremi-api
 
 | 工作流 | 实际检查范围 |
 |---|---|
-| [dev-context.yml](.github/workflows/dev-context.yml) | PR / main push；Linux、Windows 上的 Node 检查器测试及默认文档阅读链校验 |
-| [release-build-check.yml](.github/workflows/release-build-check.yml) | 按路径触发；独立的架构/CLI 守卫、CI 编排小回归、前端类型、前端测试、CLI/API/Web 构建、平台专项和浏览器副本专项；main push 与手动运行另有八个后端分片及完整覆盖校验 |
-| [release.yml](.github/workflows/release.yml) / [platform-release.yml](.github/workflows/platform-release.yml) | 校验准备快照、tag 版本及同一 main SHA 的成功完整 CI 或严格验证的失败文件补跑；复用符合来源与内容校验的正式 candidate，缺少可用 candidate 时保留原构建路径 |
+| [dev-context.yml](.github/workflows/dev-context.yml) | PR / legacy push；Linux、Windows 上的 Node 检查器测试及默认文档阅读链校验 |
+| [release-build-check.yml](.github/workflows/release-build-check.yml) | 按路径触发；独立的架构/CLI 守卫、CI 编排小回归、前端类型、前端测试、CLI/API/Web 构建、平台专项和浏览器副本专项；legacy push 与手动运行另有八个后端分片及完整覆盖校验 |
+| [release.yml](.github/workflows/release.yml) / [platform-release.yml](.github/workflows/platform-release.yml) | 校验准备快照、tag 版本及同一 legacy SHA 的成功完整 CI 或严格验证的失败文件补跑；复用符合来源与内容校验的正式 candidate，缺少可用 candidate 时保留原构建路径 |
 
 `build` 保留为分支保护的必需检查，是所有适用 job 的汇总，不再承载串行测试与构建。平台专项 job `session-archive-platform` 已更名为 `runtime-platform`（ubuntu-latest 与 macos-latest 两个矩阵项，仍验证固定的 ACP 桥与内置 agent runtime，归档回归随 ADR 0018 删除）；`build` 的 `needs` 已改用新名。若分支保护的必需检查直接列出了 `session-archive-platform (ubuntu-latest)` / `session-archive-platform (macos-latest)`，需由仓库管理员改为 `runtime-platform (ubuntu-latest)` / `runtime-platform (macos-latest)`，否则旧名永远等不到状态而阻塞合并。它逐项要求预期的 success / skipped；失败、取消、缺少分片报告或非预期 skipped 均不能给出绿灯。PR 跳过后端分片；main push 与默认手动运行要求完整后端覆盖。PR 新提交取消该 PR 的旧运行，main 运行互不取消。浏览器副本专项 `frontend-replica` 保留路径检测，路径不相关时跳过专项步骤，job 仍需正常成功。前端零跳动浏览器检查（`frontend-zero-jump`，Issue 列表/详情/收件箱场景，约 9 分钟）已于 2026-10-21 按用户决定删除：它是 PR CI 中耗时最长的一项，自 2026-10-09 起最近 200 次运行没有失败过，且不覆盖 Chat；ADR 0008 的零跳动设计规则保留，但不再由 CI 强制，详见[性能调查](docs/dev/performance.md)的「CI 零跳动检查（已删除）」。API/Web 镜像构建在 PR 上只读取 main 的 gha 层缓存、不导出：导出要重传每次提交都会变化的源码与构建层（api 约 1.5 分钟、web 约 2 分钟），而 PR 作用域的缓存只有同一 PR 的后续运行能读；main push 与手动运行照常导出。
 
@@ -103,13 +103,15 @@ bun run scripts/ci-backend.ts weights --coverage ci-backend/coverage.json --prev
 
 `verify` 使用 CI 的 `GITHUB_SHA` 核对报告身份。`weights` 只导入通过完整覆盖校验的报告；检查新权重来源后更新仓库权重文件，CI 规划不依赖联网获取历史记录。并行关键路径与总 runner 成本应分别比较；独立安装与启动的成本也需计入，未跑新 CI 时不能宣称提速或节省已验证。
 
-完整后端套件已经跑完且仅少量用例失败时，可用 `gh workflow run release-build-check.yml --ref main -f retry_backend_run_id=<完整运行ID>` 补跑失败文件。[旧基准验证器](scripts/retry-failed-backend-tests.ts)仍核验原运行来自 main、完整测试汇总和 HOME 清理、失败文件数量与其他 job 全绿；原 SHA 必须是目标 SHA 的祖先，差异只能是它允许的重跑入口、脚本/测试和本说明，不能改变业务源码、依赖或原有测试。旧单进程基准继续使用最终日志汇总；分片基准下载同仓库该运行的计划与全部分片 artifact，核对完整实际文件归属、Bun 最终汇总、精确失败文件、子进程退出与 HOME 清理，且其他 job 必须成功（覆盖校验仅因后端失败跳过）。HOME 写入、observer 错误、缺报告、取消、中断、部分套件及补跑自身均不能作基准。合法补跑记录为 `verified-retry`，保留原有发布资格，但不声称本轮重跑全量，不生成正式 candidate。夹具创建的 15 秒预算不是性能验收阈值。
+完整后端套件已经跑完且仅少量用例失败时，可用 `gh workflow run release-build-check.yml --ref legacy -f retry_backend_run_id=<完整运行ID>` 补跑失败文件。[旧基准验证器](scripts/retry-failed-backend-tests.ts)仍核验原运行来自 legacy、完整测试汇总和 HOME 清理、失败文件数量与其他 job 全绿；原 SHA 必须是目标 SHA 的祖先，差异只能是它允许的重跑入口、脚本/测试和本说明，不能改变业务源码、依赖或原有测试。旧单进程基准继续使用最终日志汇总；分片基准下载同仓库该运行的计划与全部分片 artifact，核对完整实际文件归属、Bun 最终汇总、精确失败文件、子进程退出与 HOME 清理，且其他 job 必须成功（覆盖校验仅因后端失败跳过）。HOME 写入、observer 错误、缺报告、取消、中断、部分套件及补跑自身均不能作基准。合法补跑记录为 `verified-retry`，保留原有发布资格，但不声称本轮重跑全量，不生成正式 candidate。夹具创建的 15 秒预算不是性能验收阈值。
 
-依赖准备变更提交到 main 后，若 `release:check` 对 push 的 base SHA 检查成功且版本增加，该次 main push 完整检查直接生成正式 candidate；正常流程无需再为同一 SHA 手动执行一轮完整检查。普通非版本变更 main、PR、verified retry 和未请求候选的手动运行不生成候选。需要补生成或重建时仍可显式执行 `gh workflow run release-build-check.yml --ref main -f release_candidate=true`，该手动请求会重新执行完整检查；非 main 或同时指定 retry 的候选请求失败。候选不发版、不打 tag、不推送镜像。构建使用 package.json 的正式版本，并校验准备快照；只有实际完整后端覆盖与其余检查成功后，`candidate-package` 才上传 `release-candidate-<SHA>`（保留 30 天）。产物分为保留 30 天的 `candidate-cli`（四平台 CLI 归档与安装脚本）、`candidate-api` / `candidate-web`（linux/amd64 OCI 归档）和最终 `release-candidate-<SHA>` manifest；聚合时完整校验三部分，最终 artifact 不重复上传 OCI。
+依赖准备变更提交到 legacy 后，若 `release:check` 对 push 的 base SHA 检查成功且版本增加，该次 legacy push 完整检查直接生成正式 candidate；正常流程无需再为同一 SHA 手动执行一轮完整检查。普通非版本变更 legacy、PR、verified retry 和未请求候选的手动运行不生成候选。需要补生成或重建时仍可显式执行 `gh workflow run release-build-check.yml --ref legacy -f release_candidate=true`，该手动请求会重新执行完整检查；非 legacy 或同时指定 retry 的候选请求失败。候选不发版、不打 tag、不推送镜像。构建使用 package.json 的正式版本，并校验准备快照；只有实际完整后端覆盖与其余检查成功后，`candidate-package` 才上传 `release-candidate-<SHA>`（保留 30 天）。产物分为保留 30 天的 `candidate-cli`（四平台 CLI 归档与安装脚本）、`candidate-api` / `candidate-web`（linux/amd64 OCI 归档）和最终 `release-candidate-<SHA>` manifest；聚合时完整校验三部分，最终 artifact 不重复上传 OCI。
 
-发布侧 [release-candidate.ts](scripts/release-candidate.ts)核对同仓库、main、精确 SHA、workflow/event/run/job 来源，以及版本、Bun、lock/runtime 快照、构建参数、目标平台、文件 SHA-256、OCI digest 和配置标签；CLI 侧使用 `resolve --kind cli`，只下载 manifest 与 CLI 部分；平台侧使用 `resolve --kind images`，只下载 manifest 与 API/Web 部分。固定部分名绑定同一个可信 run，不跟随 manifest 内任意 URL；复用已验证归档，保持镜像 digest。manifest 或所需部分不存在/过期时，仅在完整 CI / 合法 verified retry 证据成立时回退原发布构建；存在但损坏、来源不符、认证或网络失败均报错。平台手动恢复仍使用既有正式 tag；已有版本/source 镜像对必须同 digest，不能覆盖冲突状态。现行依赖准备、完整 CI、SemVer 和用户明确授权发版要求不变。
+`legacy` 不是仓库的默认分支。GitHub 只允许手动运行默认分支上存在的 workflow，而新版的 `main` 没有这些文件，因此上面的手动补跑和补候选目前不可用；发版以推送到 `legacy` 触发的完整检查为准。
 
-main 后端变红时应定位相应合并并修复或回滚；测试问题由 QA 维护，代码问题按实际归属处理。QA 长期维护按风险行为与断言去重：只有另一个保留用例覆盖同一风险、输入差异和关键断言时才移除重复测试；保留独立生命周期、竞态、错误路径与公共契约覆盖，不以行数或测试数下降替代覆盖证据。PR 作者仍应运行改动相关文件。真实 provider、飞书和浏览器 harness 的成功不能从普通单测或构建推断；报告写明命令、环境、结果与未执行项。
+发布侧 [release-candidate.ts](scripts/release-candidate.ts)核对同仓库、legacy、精确 SHA、workflow/event/run/job 来源，以及版本、Bun、lock/runtime 快照、构建参数、目标平台、文件 SHA-256、OCI digest 和配置标签；CLI 侧使用 `resolve --kind cli`，只下载 manifest 与 CLI 部分；平台侧使用 `resolve --kind images`，只下载 manifest 与 API/Web 部分。固定部分名绑定同一个可信 run，不跟随 manifest 内任意 URL；复用已验证归档，保持镜像 digest。manifest 或所需部分不存在/过期时，仅在完整 CI / 合法 verified retry 证据成立时回退原发布构建；存在但损坏、来源不符、认证或网络失败均报错。平台手动恢复仍使用既有正式 tag；已有版本/source 镜像对必须同 digest，不能覆盖冲突状态。现行依赖准备、完整 CI、SemVer 和用户明确授权发版要求不变。
+
+legacy 后端变红时应定位相应合并并修复或回滚；测试问题由 QA 维护，代码问题按实际归属处理。QA 长期维护按风险行为与断言去重：只有另一个保留用例覆盖同一风险、输入差异和关键断言时才移除重复测试；保留独立生命周期、竞态、错误路径与公共契约覆盖，不以行数或测试数下降替代覆盖证据。PR 作者仍应运行改动相关文件。真实 provider、飞书和浏览器 harness 的成功不能从普通单测或构建推断；报告写明命令、环境、结果与未执行项。
 
 ## 测试环境隔离与排查
 

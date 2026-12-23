@@ -183,7 +183,7 @@ Review and commit both files as the release change. Preparation failure leaves
 both files unchanged. The command does not create commits, tags or releases.
 
 Push a formal SemVer tag only after the tag commit's `Release build check` run
-on `main` succeeds. The tag-triggered `Release` workflow publishes the daemon
+on `legacy` succeeds. The tag-triggered `Release` workflow publishes the daemon
 CLI GitHub Release first, then calls the reusable `Platform release` workflow
 to publish the API/Web images and attach the platform manifest and systemd
 archive to the same release.

@@ -41,7 +41,7 @@ function fixture() {
   writeFileSync(join(directory, "release-candidate.json"), JSON.stringify(manifest));
   return { root, directory, manifest };
 }
-const run = { id: 123, head_sha: sha, head_branch: "main", path: ".github/workflows/release-build-check.yml", status: "completed", conclusion: "success", event: "workflow_dispatch",
+const run = { id: 123, head_sha: sha, head_branch: "legacy", path: ".github/workflows/release-build-check.yml", status: "completed", conclusion: "success", event: "workflow_dispatch",
   repository: { full_name: repository }, head_repository: { full_name: repository } };
 const fullJobs = [{ name: "build", conclusion: "success" }, { name: "backend-evidence", conclusion: "success" }, { name: "candidate-package", conclusion: "success" }];
 
@@ -102,14 +102,14 @@ describe("candidate release inputs and provenance", () => {
     git("add", "package.json");
     git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "baseline");
     const baseRef = git("rev-parse", "HEAD");
-    const push = { event: "push", ref: "refs/heads/main", baseRef };
+    const push = { event: "push", ref: "refs/heads/legacy", baseRef };
     expect(() => checkCandidateSource(f.root, push)).toThrow("version change");
     writeFileSync(join(f.root, "package.json"), '{"version":"1.2.3"}');
     expect(() => checkCandidateSource(f.root, push)).not.toThrow();
     expect(() => checkCandidateSource(f.root, { ...push, baseRef: "--bad-ref" })).toThrow("base commit");
     expect(() => checkCandidateSource(f.root, { ...push, retryRunId: "123" })).toThrow("non-retry");
-    expect(() => checkCandidateSource(f.root, { ...push, ref: "refs/heads/feature" })).toThrow("main");
-    const manual = { event: "workflow_dispatch", ref: "refs/heads/main", releaseCandidate: "true" };
+    expect(() => checkCandidateSource(f.root, { ...push, ref: "refs/heads/feature" })).toThrow("legacy");
+    const manual = { event: "workflow_dispatch", ref: "refs/heads/legacy", releaseCandidate: "true" };
     expect(() => checkCandidateSource(f.root, manual)).not.toThrow();
     for (const source of [{ ...manual, releaseCandidate: "false" }, { ...manual, releaseCandidate: undefined },
       { ...manual, retryRunId: "123" }, { ...manual, event: "pull_request" }, { ...manual, ref: "refs/heads/feature" }]) {

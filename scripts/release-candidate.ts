@@ -11,11 +11,11 @@ export const RELEASE_BUN = "1.3.14";
 export function checkCandidateSource(root: string, source: {
   event?: string; ref?: string; releaseCandidate?: string; retryRunId?: string; baseRef?: string;
 }): void {
-  if (source.ref !== "refs/heads/main" || source.retryRunId) throw new Error("Candidates require a full non-retry run on main");
+  if (source.ref !== "refs/heads/legacy" || source.retryRunId) throw new Error("Candidates require a full non-retry run on legacy");
   if (source.event === "push") {
     if (!checkRelease(root, { baseRef: source.baseRef })) throw new Error("Automatic candidates require a prepared version change");
   } else if (source.event !== "workflow_dispatch" || source.releaseCandidate !== "true") {
-    throw new Error("Manual candidates require an explicit candidate request on main");
+    throw new Error("Manual candidates require an explicit candidate request on legacy");
   }
 }
 const ROOT = resolve(import.meta.dir, "..");
@@ -133,7 +133,7 @@ export function verifyCandidate(root: string, directory: string, manifest: Candi
 interface WorkflowRun { id: number; head_sha: string; head_branch: string; path: string; status: string; conclusion: string; event: string; repository: { full_name: string }; head_repository: { full_name: string } }
 interface WorkflowJob { name: string; conclusion: string; steps?: { name: string; conclusion: string }[] }
 export function trustedReleaseRun(run: WorkflowRun, jobs: WorkflowJob[], repository: string, sha: string, candidate = false): boolean {
-  if (run.head_sha !== sha || run.head_branch !== "main" || run.path !== CANDIDATE_WORKFLOW
+  if (run.head_sha !== sha || run.head_branch !== "legacy" || run.path !== CANDIDATE_WORKFLOW
     || run.repository?.full_name !== repository || run.head_repository?.full_name !== repository
     || run.status !== "completed" || run.conclusion !== "success" || !["push", "workflow_dispatch"].includes(run.event)) return false;
   const build = jobs.find(job => job.name === "build");
@@ -155,7 +155,7 @@ export async function resolveCandidate(root: string, directory: string, reposito
 } = {}, kind: CandidateKind = "all"): Promise<{ reused: boolean; runId?: string }> {
   const api = dependencies.api ?? pages;
   candidateIdentity(root, repository, sha); // Validate snapshot even on fallback.
-  const runs = api(`repos/${repository}/actions/workflows/release-build-check.yml/runs?head_sha=${sha}&branch=main&status=success&per_page=100`).flatMap(page => page.workflow_runs);
+  const runs = api(`repos/${repository}/actions/workflows/release-build-check.yml/runs?head_sha=${sha}&branch=legacy&status=success&per_page=100`).flatMap(page => page.workflow_runs);
   let eligible = false;
   for (const run of runs as WorkflowRun[]) {
     const jobs = api(`repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`).flatMap(page => page.jobs);
@@ -187,7 +187,7 @@ export async function resolveCandidate(root: string, directory: string, reposito
     verifyCandidate(root, directory, manifest, repository, sha, String(run.id), kind);
     return { reused: true, runId: String(run.id) };
   }
-  if (!eligible) throw new Error("Release requires successful full CI or a strictly verified retry on this exact main SHA (PR checks do not count)");
+  if (!eligible) throw new Error("Release requires successful full CI or a strictly verified retry on this exact legacy SHA (PR checks do not count)");
   console.log("No unexpired release candidate for this SHA; using the original release build after a verified release check");
   return { reused: false };
 }

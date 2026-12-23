@@ -25,7 +25,7 @@ describe("release workflows", () => {
     expect(steps[candidate].run).toContain("--kind cli");
     expect(steps[build].if).toBe("steps.candidate.outputs.reused != 'true'");
     const resolver = readFileSync(resolve(repoRoot, "scripts/release-candidate.ts"), "utf8");
-    expect(resolver).toContain("runs?head_sha=${sha}&branch=main&status=success");
+    expect(resolver).toContain("runs?head_sha=${sha}&branch=legacy&status=success");
     expect(resolver).toContain('["push", "workflow_dispatch"].includes(run.event)');
     expect(resolver).toContain('job.name === "backend-evidence"');
     expect(resolver).toContain('job.name === "backend-retry"');
@@ -108,7 +108,7 @@ describe("release workflows", () => {
     expect(publish.run).toContain("--preserve-digests");
   });
 
-  test("real candidate selection enables new-version main pushes and manual requests without PR or retry promotion", () => {
+  test("real candidate selection enables new-version legacy pushes and manual requests without PR or retry promotion", () => {
     const ci = readWorkflow("release-build-check.yml");
     const select = ci.jobs.guards.steps.find((step: any) => step.id === "candidate");
     const reject = ci.jobs.guards.steps.find((step: any) => step.name === "Reject invalid candidate requests");
@@ -118,15 +118,15 @@ describe("release workflows", () => {
     const output = join(directory, "output");
     try {
       for (const [event, ref, changed, requested, retry, enabled, rejected] of [
-        ["push", "refs/heads/main", "true", "", "", true, false],
-        ["push", "refs/heads/main", "false", "", "", false, false],
-        ["push", "refs/heads/main", "", "", "", false, false],
+        ["push", "refs/heads/legacy", "true", "", "", true, false],
+        ["push", "refs/heads/legacy", "false", "", "", false, false],
+        ["push", "refs/heads/legacy", "", "", "", false, false],
         ["push", "refs/heads/feature", "true", "", "", false, false],
         ["pull_request", "refs/pull/1/merge", "true", "", "", false, false],
-        ["workflow_dispatch", "refs/heads/main", "false", "true", "", true, false],
-        ["workflow_dispatch", "refs/heads/main", "true", "false", "", false, false],
-        ["workflow_dispatch", "refs/heads/main", "true", "", "123", false, false],
-        ["workflow_dispatch", "refs/heads/main", "true", "true", "123", false, true],
+        ["workflow_dispatch", "refs/heads/legacy", "false", "true", "", true, false],
+        ["workflow_dispatch", "refs/heads/legacy", "true", "false", "", false, false],
+        ["workflow_dispatch", "refs/heads/legacy", "true", "", "123", false, false],
+        ["workflow_dispatch", "refs/heads/legacy", "true", "true", "123", false, true],
         ["workflow_dispatch", "refs/heads/feature", "true", "true", "", false, true],
       ] as const) {
         writeFileSync(output, "");

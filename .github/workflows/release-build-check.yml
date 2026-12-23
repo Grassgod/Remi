@@ -22,7 +22,7 @@ on:
       - "tsconfig.json"
   push:
     branches:
-      - main
+      - legacy
     paths:
       - ".github/workflows/release.yml"
       - ".github/workflows/platform-release.yml"
@@ -41,19 +41,19 @@ on:
       - "scripts/**"
       - "tests/**"
       - "tsconfig.json"
-  # Full run on demand, e.g. `gh workflow run release-build-check.yml --ref main`
-  # after the workflow was disabled and re-enabled: a main push only triggers
+  # Full run on demand, e.g. `gh workflow run release-build-check.yml --ref legacy`
+  # after the workflow was disabled and re-enabled: a legacy push only triggers
   # it when a later commit lands, and the release gate needs a run on the exact
-  # SHA it tags. Runs the backend suite like a main push (MUL-516).
+  # SHA it tags. Runs the backend suite like a legacy push (MUL-516).
   workflow_dispatch:
     inputs:
       release_candidate:
-        description: "Produce exact-version CLI and OCI candidates after full main validation"
+        description: "Produce exact-version CLI and OCI candidates after full legacy validation"
         required: false
         type: boolean
         default: false
       retry_backend_run_id:
-        description: "Completed full main run with only backend failures; retry those files after verifying unchanged source"
+        description: "Completed full legacy run with only backend failures; retry those files after verifying unchanged source"
         required: false
         type: string
 
@@ -62,9 +62,9 @@ permissions:
   actions: read
 
 # MUL-516: a new push to a pull request cancels that pull request's run still in
-# progress — only the latest head is worth checking. Runs on main never cancel
+# progress — only the latest head is worth checking. Runs on legacy never cancel
 # one another: each gets a group of its own, because the release gate needs a
-# successful run for the exact main SHA it tags. A group shared by main pushes is
+# successful run for the exact legacy SHA it tags. A group shared by legacy pushes is
 # not enough even without cancel-in-progress — GitHub keeps one pending run per
 # group and cancels the older pending one when a third arrives.
 concurrency:
@@ -94,7 +94,7 @@ jobs:
       - name: Install dependencies from the public registry
         run: bun install --registry https://registry.npmjs.org --frozen-lockfile --ignore-scripts
       - name: Save trusted Bun package downloads
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.bun-download-cache.outputs.cache-hit != 'true' && matrix.os == 'macos-latest'
+        if: github.ref == 'refs/heads/legacy' && github.event_name != 'pull_request' && steps.bun-download-cache.outputs.cache-hit != 'true' && matrix.os == 'macos-latest'
         uses: actions/cache/save@v4
         with:
           path: ~/.bun/install/cache
@@ -134,7 +134,7 @@ jobs:
       - name: Install dependencies from the public registry
         run: bun install --registry https://registry.npmjs.org --frozen-lockfile --ignore-scripts
       - name: Save trusted Bun package downloads
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.bun-download-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/legacy' && github.event_name != 'pull_request' && steps.bun-download-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.bun/install/cache
@@ -150,7 +150,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           RETRY: ${{ inputs.retry_backend_run_id }}
-        run: test "$EVENT" = workflow_dispatch && test "$REF" = refs/heads/main && test -z "$RETRY"
+        run: test "$EVENT" = workflow_dispatch && test "$REF" = refs/heads/legacy && test -z "$RETRY"
       - name: Select formal release candidate
         id: candidate
         env:
@@ -161,7 +161,7 @@ jobs:
           VERSION_CHANGED: ${{ steps.release.outputs.version_changed }}
         run: |
           candidate=false
-          if [ "$REF" = refs/heads/main ] && [ -z "$RETRY" ]; then
+          if [ "$REF" = refs/heads/legacy ] && [ -z "$RETRY" ]; then
             if { [ "$EVENT" = push ] && [ "$VERSION_CHANGED" = true ]; } || { [ "$EVENT" = workflow_dispatch ] && [ "$REQUESTED" = true ]; }; then
               candidate=true
             fi
@@ -291,7 +291,7 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.value }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=platform-api
-          # Pull requests read main's layer cache but do not export their own:
+          # Pull requests read legacy's layer cache but do not export their own:
           # the export re-uploads the per-commit source and build layers (about
           # 1.5 min of this job), and a pull request's cache scope is readable
           # only by later runs of that same pull request.
@@ -525,7 +525,7 @@ jobs:
           if os.environ['EVENT'] == 'pull_request':
               mode = 'pr-fast'
           elif os.environ['RETRY']:
-              assert os.environ['EVENT'] == 'workflow_dispatch' and os.environ['REF'] == 'refs/heads/main'
+              assert os.environ['EVENT'] == 'workflow_dispatch' and os.environ['REF'] == 'refs/heads/legacy'
               mode = 'verified-retry'
               skipped.remove('backend-retry')
           else:

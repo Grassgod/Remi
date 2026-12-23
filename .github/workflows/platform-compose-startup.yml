@@ -7,7 +7,7 @@ on:
       - 'packages/platform-updater/**'
       - 'scripts/check-compose-startup.ts'
   push:
-    branches: [main]
+    branches: [legacy]
     paths:
       - 'deploy/docker/**'
       - 'packages/platform-updater/**'

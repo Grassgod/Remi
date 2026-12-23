@@ -108,14 +108,14 @@ export async function verifiedBackendRetry(runId: string): Promise<number> {
   if (!/^\d+$/.test(runId)) throw new Error("A completed full CI run ID is required");
   const repo = process.env.GITHUB_REPOSITORY;
   if (!repo || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) throw new Error("GITHUB_REPOSITORY is required");
-  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" || process.env.GITHUB_REF !== "refs/heads/main") {
-    throw new Error("Selective retry is only allowed in a manual workflow on main");
+  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" || process.env.GITHUB_REF !== "refs/heads/legacy") {
+    throw new Error("Selective retry is only allowed in a manual workflow on legacy");
   }
   const api = `repos/${repo}/actions/runs/${runId}`;
   const run = JSON.parse(await output("gh", ["api", api]));
-  if (run.status !== "completed" || run.conclusion !== "failure" || run.head_branch !== "main"
+  if (run.status !== "completed" || run.conclusion !== "failure" || run.head_branch !== "legacy"
     || !["push", "workflow_dispatch"].includes(run.event) || run.path !== WORKFLOW
-    || !/^[a-f0-9]{40}$/.test(run.head_sha) || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) throw new Error("Baseline must be a failed, completed release check on main");
+    || !/^[a-f0-9]{40}$/.test(run.head_sha) || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) throw new Error("Baseline must be a failed, completed release check on legacy");
   const workflow = await output("git", ["show", `${run.head_sha}:${WORKFLOW}`]);
   const sharded = workflow.includes("scripts/ci-backend.ts run --plan") && workflow.includes("scripts/ci-backend.ts verify --plan");
   // A retry cannot be used as another retry's full-suite baseline.

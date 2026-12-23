@@ -52,7 +52,7 @@ jobs:
           SHA="$(git rev-list -n 1 "$TAG")"
           VERSION="$(git show "$SHA:package.json" | node -e "let value=''; process.stdin.on('data', chunk => value += chunk); process.stdin.on('end', () => console.log(JSON.parse(value).version))")"
           test "$TAG" = "v$VERSION"
-          test "$(git merge-base "$SHA" origin/main)" = "$SHA"
+          test "$(git merge-base "$SHA" origin/legacy)" = "$SHA"
           test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '[.isDraft,.isPrerelease] | any')" = "false"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

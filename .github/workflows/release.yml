@@ -24,15 +24,15 @@ jobs:
         with:
           bun-version: 1.3.14
 
-      - name: Validate prepared release and main ancestry
+      - name: Validate prepared release and legacy ancestry
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           bun run release:check --tag "$GITHUB_REF_NAME"
           SHA="$(git rev-parse HEAD)"
-          git merge-base --is-ancestor "$SHA" origin/main
-          # Candidate resolution independently requires full main-SHA CI or a strictly verified retry.
+          git merge-base --is-ancestor "$SHA" origin/legacy
+          # Candidate resolution independently requires full legacy-SHA CI or a strictly verified retry.
 
       - name: Resolve and verify formal release candidate
         id: candidate
