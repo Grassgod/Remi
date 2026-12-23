@@ -29,13 +29,10 @@ import { registerCloudBillingRoutes } from "./routers/cloud-billing.js";
 import { registerMeRoutes } from "./routers/me.js";
 import { registerWorkspaceRoutes } from "./routers/workspaces.js";
 import { registerScmRoutes } from "./routers/scm.js";
-import { registerFeishuCompatRoutes } from "./routers/feishu-compat.js";
 import { registerMessagingRoutes } from "./routers/messaging.js";
-import { registerFeishuBotRoutes } from "./routers/feishu-bot.js";
-import {
-  FeishuBotRegistrationService,
-  type FeishuBotRegistrationOptions,
-} from "@multiremi/feishu-bot/registration.js";
+import type { FeishuBotRegistrationOptions } from "../feishu-bot/registration.js";
+import { builtinServerModules } from "../modules/all.js";
+import { serverKernel, messageProvidersFor, type ServerModule } from "../modules/host.js";
 import { registerMemberRoutes } from "./routers/members.js";
 import { registerInvitationRoutes } from "./routers/invitations.js";
 import { registerAgentRoutes } from "./routers/agents.js";
@@ -179,11 +176,8 @@ import {
   type ScmConnectionVerifier,
 } from "@multiremi/scm/verification.js";
 import { scmIngestionStore } from "@multiremi/scm/store.js";
-import {
-  createMessageProviderRegistry,
-  MessagingScheduler,
-  type MessageProviderRegistry,
-} from "@multiremi/messaging/index.js";
+import { MessagingScheduler } from "../messaging/scheduler.js";
+import type { MessageProviderRegistry } from "../messaging/registry.js";
 import {
   authorizeBrowserWebSocketAuthFrame,
   authorizeBrowserWebSocketUpgrade,
@@ -351,6 +345,8 @@ export interface MultiremiApiOptions {
   messagingProviders?: MessageProviderRegistry;
   /** Injectable Feishu app registration (device flow) dependencies for tests. */
   feishuBotRegistrations?: FeishuBotRegistrationOptions;
+  /** Explicit assembly for this server. An empty list omits all modular routes and providers. */
+  modules?: readonly ServerModule[];
   /** Undefined enables server-owned Issue title scanning; null explicitly disables it. */
   issueTitleScheduler?: IssueTitleScheduler | null;
   /**
@@ -453,6 +449,14 @@ function attachOwnedConversationLogHub(store: MultiremiStore, hub: LiveHub | nul
 const PEER_INTERNAL_PATHS = new Set(["/internal/peer/events", "/internal/peer/health"]);
 
 export function createMultiremiApp(options: MultiremiApiOptions = {}): Hono {
+  return assembleApp(options, modulesFor(options));
+}
+
+function modulesFor(options: MultiremiApiOptions) {
+  return serverKernel(options.modules ?? builtinServerModules(options.feishuBotRegistrations));
+}
+
+function assembleApp(options: MultiremiApiOptions, modules: ReturnType<typeof serverKernel>): Hono {
   const store = options.store ?? new MultiremiStore();
   const scheduler = options.scheduler ?? null;
   const authToken = options.authToken ?? process.env["MULTIREMI_TOKEN"] ?? "";
@@ -475,7 +479,7 @@ export function createMultiremiApp(options: MultiremiApiOptions = {}): Hono {
       read: async ({ runtimeId }) => ({ ok: false, code: "daemon_unreachable", runtime_id: runtimeId }),
     },
   });
-  const messagingProviders = options.messagingProviders ?? createMessageProviderRegistry();
+  const messagingProviders = options.messagingProviders ?? messageProvidersFor(modules);
   // MUL-461: the process's ONE effective role. The guard middleware, the health
   // payloads, the realtime fanout and the metrics lines all read this value, so
   // nothing downstream can disagree with it.
@@ -893,8 +897,7 @@ export function createMultiremiApp(options: MultiremiApiOptions = {}): Hono {
   registerWorkspaceRoutes(app, deps);
   registerScmRoutes(app, deps);
   registerMessagingRoutes(app, deps);
-  registerFeishuCompatRoutes(app, deps);
-  registerFeishuBotRoutes(app, deps, new FeishuBotRegistrationService(options.feishuBotRegistrations));
+  for (const mount of modules.hooks("routes")) mount(app, { store, messagingProviders });
   registerMemberRoutes(app, deps);
   registerInvitationRoutes(app, deps);
   app.post("/api/lark/binding/redeem", async (c) => {
@@ -1011,6 +1014,7 @@ export async function handleDaemonProtocolMessage(
 }
 
 export function startMultiremiServer(options: MultiremiApiOptions & { port?: number } = {}): MultiremiApiServer {
+  const modules = modulesFor(options);
   const startupEnv = {
     ...process.env,
     ...(options.authToken !== undefined
@@ -1068,7 +1072,7 @@ export function startMultiremiServer(options: MultiremiApiOptions & { port?: num
       ? new ScmPollingScheduler({ store: scmIngestionStore(store) })
       : options.scmPolling)
     : null;
-  const messagingProviders = options.messagingProviders ?? createMessageProviderRegistry();
+  const messagingProviders = options.messagingProviders ?? messageProvidersFor(modules);
   // Same trailing stamp as `createMultiremiApp`: an injected `requestMetrics`
   // tunes transport and thresholds, and never decides which role this process is.
   const requestMetricsOptions = {
@@ -1125,7 +1129,7 @@ export function startMultiremiServer(options: MultiremiApiOptions & { port?: num
   // again here from env would disagree with an injected `apiRole`: a process
   // pinned to `runtime` for a test would refuse browser paths while still fanning
   // out browser frames, or the reverse.
-  const app = createMultiremiApp({
+  const app = assembleApp({
     ...options,
     apiRoleConfiguration: roleConfiguration,
     store,
@@ -1140,7 +1144,7 @@ export function startMultiremiServer(options: MultiremiApiOptions & { port?: num
     // startup completes. Delegate to the same runtime-owned trace service.
     daemonTraceReader: options.daemonTraceReader ?? (effectiveApiRole === "ui" ? undefined
       : { read: request => daemonTrace.reader.read(request) }),
-  });
+  }, modules);
   // MUL-367: the per-minute summary belongs to a long-lived server only. Tests
   // build apps with `createMultiremiApp` and must not inherit a timer.
   const requestMetricsSummary = startRequestMetricsSummary(requestMetricsOptions);

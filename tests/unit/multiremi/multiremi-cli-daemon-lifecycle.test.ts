@@ -6,9 +6,10 @@ import { join } from "node:path";
 import {
   daemonStartupTimeoutMs,
   runMultiremi,
-  stopChannelWhenProvidersFinish,
   terminateUnreadyBackgroundProcess,
 } from "../../../apps/remi/cli/multiremi.js";
+import { runWithDaemonModules } from "../../../apps/remi/modules/host.js";
+import type { MultiremiDaemon } from "@multiremi/daemon.js";
 import { waitForDaemonReady } from "../../../apps/remi/cli/multiremi/daemon-health.js";
 
 describe("Multiremi CLI daemon lifecycle fence", () => {
@@ -154,16 +155,17 @@ describe("Multiremi CLI daemon lifecycle fence", () => {
     const claude = new Promise<void>((resolve) => { finishClaude = resolve; });
     const codex = new Promise<void>((resolve) => { finishCodex = resolve; });
     let stops = 0;
-    stopChannelWhenProvidersFinish([claude, codex], {
-      stop: async () => { stops++; },
-    });
+    const running = runWithDaemonModules([{
+      id: "channel",
+      api: 1,
+      contributes: { attach: () => async () => { stops++; } },
+    }], [{} as MultiremiDaemon], { workspacesRoot: () => undefined }, () => Promise.all([claude, codex]));
 
     finishClaude();
     await Promise.resolve();
     expect(stops).toBe(0);
     finishCodex();
-    await Promise.resolve();
-    await Promise.resolve();
+    await running;
     expect(stops).toBe(1);
   });
 

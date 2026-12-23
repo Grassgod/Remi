@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { subscribeFeishuTask } from "../../../apps/remi/cli/multiremi.js";
+import { subscribeFeishuTask } from "../../../apps/remi/modules/feishu/trace.js";
 import type { TaskStreamEvent } from "@connectors/base.js";
 import type { TraceEvent } from "@multiremi/contracts/trace.js";
 import type { FeishuBotTaskSnapshot } from "@multiremi/contracts/types.js";

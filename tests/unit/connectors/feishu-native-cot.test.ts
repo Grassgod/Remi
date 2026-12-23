@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { FeishuTaskPresentation } from "@connectors/feishu/task-presentation.js";
 import { cotTextEvents, FeishuCotTransport } from "@connectors/feishu/native-cot.js";
-import { singleMessageStream } from "../../../apps/remi/cli/multiremi.js";
+import { singleMessageStream } from "../../../apps/remi/modules/feishu/trace.js";
 import { agentMessage, command, completed, delta, item, nativeHarness, read, reasoning, snapshot, started, streamedText, terminal,
   transcript, turnCompleted, turnStarted, turnUpdated, updated } from "./feishu-native-harness.js";
 import type { FeishuPresentationCheckpoint } from "@multiremi/contracts/types.js";

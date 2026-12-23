@@ -34,7 +34,7 @@ import {
   requireText,
   resolveProcessedFilter,
 } from "./messaging.js";
-import type { RouterDeps } from "./deps.js";
+import type { ModuleRouteDeps } from "../../modules/host.js";
 
 const BASE = "/api/workspaces/:workspaceId/feishu";
 
@@ -58,7 +58,7 @@ const CHANNEL = "feishu";
  * cannot: the legacy id space assumed one account per channel, and that
  * assumption is what the Core removed.
  */
-export function registerFeishuCompatRoutes(app: Hono, deps: RouterDeps): void {
+export function registerFeishuCompatRoutes(app: Hono, deps: ModuleRouteDeps): void {
   const { store } = deps;
   const repo = store.messaging;
 
@@ -468,7 +468,7 @@ export function registerFeishuCompatRoutes(app: Hono, deps: RouterDeps): void {
 /** Notify and draft-reply differ only in which text they carry. */
 function inboxOutcomeResponse(
   c: Context,
-  deps: RouterDeps,
+  deps: ModuleRouteDeps,
   kind: "notified" | "reply_drafted",
   text: string,
 ): Response {
@@ -511,7 +511,7 @@ function inboxOutcomeResponse(
  */
 function resolveMessageRef(
   c: Context,
-  deps: RouterDeps,
+  deps: ModuleRouteDeps,
 ): { connectionId: string; externalMessageId: string } | Response {
   const workspaceId = c.req.param("workspaceId") ?? "";
   const externalMessageId = c.req.param("messageId") ?? "";
@@ -528,7 +528,7 @@ function resolveMessageRef(
 
 /** Every legacy action answers with the message's full outcome ledger. */
 function legacyOutcomeResponse(
-  deps: RouterDeps,
+  deps: ModuleRouteDeps,
   ref: { connectionId: string; externalMessageId: string },
   result: { message: StoredCanonicalMessage; outcome: MessageOutcome },
 ): Record<string, unknown> {
@@ -542,7 +542,7 @@ function legacyOutcomeResponse(
 
 function loadSource(
   c: Context,
-  deps: RouterDeps,
+  deps: ModuleRouteDeps,
   requireAdmin = false,
 ): { source: MessageSource; connection: MessageConnection } | Response {
   const workspaceId = c.req.param("workspaceId") ?? "";
@@ -557,12 +557,12 @@ function loadSource(
   return { source, connection };
 }
 
-function feishuConnections(deps: RouterDeps, workspaceId: string): MessageConnection[] {
+function feishuConnections(deps: ModuleRouteDeps, workspaceId: string): MessageConnection[] {
   return deps.store.messaging.listConnections({ workspaceId }).filter((item) => item.channel === CHANNEL);
 }
 
 function feishuSources(
-  deps: RouterDeps,
+  deps: ModuleRouteDeps,
   workspaceId: string,
 ): Array<{ source: MessageSource; connection: MessageConnection }> {
   const connections = new Map(feishuConnections(deps, workspaceId).map((item) => [item.id, item]));
@@ -581,7 +581,7 @@ function feishuSources(
  * picking differently between two calls would scatter one operator's Sources
  * across accounts.
  */
-function resolveEndpoint(deps: RouterDeps, workspaceId: string, name: string): MessageConnection | null {
+function resolveEndpoint(deps: ModuleRouteDeps, workspaceId: string, name: string): MessageConnection | null {
   if (!name) return null;
   const candidates = feishuConnections(deps, workspaceId).filter((item) => endpointName(item) === name);
   if (!candidates.length) return null;
@@ -601,7 +601,7 @@ function endpointName(connection: MessageConnection): string {
 }
 
 function legacyEndpoint(
-  deps: RouterDeps,
+  deps: ModuleRouteDeps,
   name: string,
   connections: readonly MessageConnection[],
 ): Record<string, unknown> {
@@ -840,14 +840,14 @@ function readString(value: unknown): string | null {
   return typeof value === "string" && value ? value : null;
 }
 
-function requireHumanAdmin(c: Context, deps: RouterDeps, workspaceId: string): Response | null {
+function requireHumanAdmin(c: Context, deps: ModuleRouteDeps, workspaceId: string): Response | null {
   if (currentAccessToken(c)?.type === "task") {
     return c.json({ error: "forbidden for task token", code: "human_admin_required" }, 403);
   }
   return requireWorkspaceAdmin(c, deps.store, workspaceId);
 }
 
-function requireHumanApprover(c: Context, deps: RouterDeps, workspaceId: string): Response | null {
+function requireHumanApprover(c: Context, deps: ModuleRouteDeps, workspaceId: string): Response | null {
   if (currentAccessToken(c)?.type === "task" || currentAccessToken(c)?.type==='daemon') {
     return c.json({ error: "forbidden for task token", code: "human_approval_required" }, 403);
   }

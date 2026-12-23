@@ -75,7 +75,7 @@ export function runtimeSupportsFeishuBotConfig(runtime: MultiremiRuntime): boole
 
 export function registerFeishuBotRoutes(
   app: Hono,
-  deps: RouterDeps,
+  deps: Pick<RouterDeps, "store">,
   registrations = new FeishuBotRegistrationService(),
 ): void {
   const { store } = deps;

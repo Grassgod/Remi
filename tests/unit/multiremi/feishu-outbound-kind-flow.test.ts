@@ -5,8 +5,9 @@ import { normalizeDaemonRuntimeInput, MultiremiDaemonClient } from "@multiremi/w
 import { FeishuTaskPresentation } from "@connectors/feishu/task-presentation.js";
 import { setFeishuMessageReceipt } from "@connectors/feishu/message-receipt.js";
 import { FeishuDeliveryError } from "@shared/feishu-delivery-error.js";
-import { controlPlaneConciergeHost, sendInteractionCardLane } from "../../../apps/remi/cli/multiremi.js";
-import type { FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
+import { sendInteractionCardLane } from "../../../apps/remi/modules/feishu/outbound.js";
+import { controlPlaneConciergeHost } from "../../../apps/remi/modules/feishu/host.js";
+import type { FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
 import { openRuntimeDownlinks } from "../../fixtures/runtime-downlinks.js";
 import { nativeHarness, terminal, transcript } from "../connectors/feishu-native-harness.js";
 import { configureKindBot } from "./feishu-outbound-kind-fixture.js";

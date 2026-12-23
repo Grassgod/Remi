@@ -2,8 +2,8 @@ import { describe, expect, it, mock } from "bun:test";
 import type { MultiremiFeishuBotOutboundDelivery } from "@multiremi/contracts/types.js";
 import { decisionMentionElement, encodeDecisionCardBody } from "@shared/feishu-task-card.js";
 import { FeishuDeliveryError } from "@shared/feishu-delivery-error.js";
-import type { FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
-import { sendDecisionLane, sendIssueDecisionLane } from "../../../apps/remi/cli/multiremi.js";
+import type { FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
+import { sendDecisionLane, sendIssueDecisionLane } from "../../../apps/remi/modules/feishu/outbound.js";
 
 const fallback = "是否合入？\n1. 合入\n2. 暂缓";
 function delivery(issueDecision: boolean): MultiremiFeishuBotOutboundDelivery {

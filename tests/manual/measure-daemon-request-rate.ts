@@ -26,7 +26,7 @@ import type { FeishuConciergeHost } from "../../packages/server/src/worker/feish
 const args = process.argv.slice(2);
 /**
  * `--host-only` attaches the concierge host without an assignment: exactly what
- * `attachControlPlaneConciergeHosts()` gives every long-running daemon, and the
+ * `feishuDaemonModule()` gives every long-running daemon, and the
  * condition that must NOT produce a 3s heartbeat. `--concierge` additionally
  * assigns the bot to this Runtime, which is the condition that must.
  */

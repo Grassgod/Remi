@@ -27,7 +27,10 @@ Feishu message → Connector → platform Chat / Task → daemon worker → Agen
                                  └──────── messages / usage / result ────┘
 ```
 
-The current foreground daemon boots a Feishu transport through `controlPlaneConciergeHost`.
+The [module kernel](packages/shared/src/module-kernel.ts) validates built-in modules before startup.
+The [server](packages/server/src/modules/all.ts) registers Feishu routes and the Lark CLI message
+provider independently. The [daemon](apps/remi/modules/all.ts) attaches a separate
+[Feishu host](apps/remi/modules/feishu/host.ts) to each long-running Runtime before its first heartbeat.
 Ordinary messages become canonical platform Chat/Task operations; live-task steering, duplicate
 messages, cancellation, and human requests use that same task path. Connector replies consume
 persisted task events. The control plane selects the bot Agent and Runtime and coordinates
@@ -135,7 +138,8 @@ remi/
 ├── apps/
 │   ├── remi/                  # `remi` CLI entry
 │   │   ├── main.ts            #   dispatch
-│   │   └── cli/               #   subcommands (start/login/doctor/multiremi/…)
+│   │   ├── cli/               #   subcommands (start/login/doctor/multiremi/…)
+│   │   └── modules/           #   built-in daemon channels and lifecycle
 │   └── server/main.ts         # `multiremi` server + CLI entry
 ├── packages/
 │   ├── shared/                # L0: config, SQLite (~/.remi/remi.db), logger, tracing, metrics

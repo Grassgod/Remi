@@ -282,7 +282,7 @@ Only genuine Issue discussion tasks require an Issue Session lifecycle lock.
 
 原第 5 步要求「把话题指向一个 bot 没有发言权限的 chat」，预期卡片被拒后改发
 文字。这一步**无法按原样执行**：卡片被拒后，文字仍发往同一个
-`delivery.chatId`（`apps/remi/cli/multiremi.ts:754-761,775-788`），bot 对那个
+`delivery.chatId`（[sendIssueDecisionLane](../apps/remi/modules/feishu/outbound.ts)），bot 对那个
 chat 没有发言权限时文字同样会被拒，而 `onDecisionSent` 只在文字发送成功后才
 调用，所以拿不到「文字已送达、活动为 `send_failed`」的预期结果。
 

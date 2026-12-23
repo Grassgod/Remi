@@ -2,7 +2,7 @@ import { readOfferedTurnInput, turnCompletion } from "../fixtures/turn-report.js
 import { expect, it } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { subscribeFeishuTask } from "../../apps/remi/cli/multiremi.js";
+import { subscribeFeishuTask } from "../../apps/remi/modules/feishu/trace.js";
 import { FeishuTaskPresentation } from "@connectors/feishu/task-presentation.js";
 import type { TraceEvent, TraceEventInput } from "@multiremi/contracts/trace.js";
 import type { DaemonTraceTransport } from "@multiremi/worker/trace-transport.js";

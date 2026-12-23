@@ -11,8 +11,8 @@ import { decodeDecisionCardBody, questionCardAction, questionCardIdempotencyKey,
 import { handleIssueDecisionInteractionEvent, handleTaskInteractionEvent, registerQuestionCardClient } from "@connectors/feishu/task-interaction.js";
 import { MultiremiDaemonClient } from "@multiremi/worker/client.js";
 import type { MultiremiFeishuBotOutboundDelivery } from "@multiremi/contracts/types.js";
-import { sendDecisionLane, sendIssueDecisionLane } from "../../../apps/remi/cli/multiremi.js";
-import type { FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
+import { sendDecisionLane, sendIssueDecisionLane } from "../../../apps/remi/modules/feishu/outbound.js";
+import type { FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
 import { FeishuTaskPresentation } from "@connectors/feishu/task-presentation.js";
 import { item, nativeHarness, started, terminal } from "../connectors/feishu-native-harness.js";
 

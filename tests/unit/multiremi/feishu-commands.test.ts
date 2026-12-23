@@ -11,7 +11,7 @@ import {
   isUnknownFeishuCommand,
   resolveFeishuCommand,
   unknownCommandMessage,
-} from "../../../apps/remi/cli/feishu-commands.js";
+} from "../../../apps/remi/modules/feishu/commands.js";
 
 describe("resolveFeishuCommand", () => {
   it("recognises /stop regardless of case or surrounding whitespace", () => {

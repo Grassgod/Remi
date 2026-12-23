@@ -10,7 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import type { MultiremiDaemon } from "@multiremi/worker/daemon.js";
 import type { IncomingMessage, TaskStreamEvent, TaskStreamMeta } from "@connectors/base.js";
-import { createFeishuTaskHandler } from "../../../apps/remi/cli/multiremi.js";
+import { createFeishuTaskHandler } from "../../../apps/remi/modules/feishu/tasks.js";
 import type { MultiremiStore } from "@multiremi/store.js";
 import { createLocalStore, db, resetMultiremiTestEnv } from "./helpers.js";
 

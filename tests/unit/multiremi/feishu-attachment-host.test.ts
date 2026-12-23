@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { controlPlaneConciergeHost, createFeishuTaskHandler } from "../../../apps/remi/cli/multiremi.js";
-import type { FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
+import { createFeishuTaskHandler } from "../../../apps/remi/modules/feishu/tasks.js";
+import { controlPlaneConciergeHost } from "../../../apps/remi/modules/feishu/host.js";
+import type { FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
 import type { MultiremiDaemon } from "@multiremi/worker/daemon.js";
 import type { MultiremiFeishuBotOutboundDelivery } from "@multiremi/contracts/types.js";
 

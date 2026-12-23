@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { bootFeishuChannel, waitForFeishuConnectorStart } from "../../../apps/remi/cli/agent.js";
+import { bootFeishuChannel, waitForFeishuConnectorStart } from "../../../apps/remi/modules/feishu/channel.js";
 
 test("a control-plane assignment with incomplete credentials fails closed", async () => {
   await expect(bootFeishuChannel(async () => true, {

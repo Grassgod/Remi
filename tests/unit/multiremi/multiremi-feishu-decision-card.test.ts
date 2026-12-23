@@ -34,11 +34,9 @@ import { MultiremiDaemon } from "@multiremi/daemon.js";
 import { DAEMON_MIN_CLI_VERSION } from "@multiremi/contracts/daemon-protocol.js";
 import { taskInputSnapshot } from "@multiremi/api/daemon-protocol/task-input-snapshot.js";
 import type { SqlDatabase } from "@multiremi/store/db/postgres.js";
-import {
-  controlPlaneConciergeHost,
-  sendDecisionLane as sendDecisionLaneForTest,
-} from "../../../apps/remi/cli/multiremi.js";
-import type { FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
+import { sendDecisionLane as sendDecisionLaneForTest } from "../../../apps/remi/modules/feishu/outbound.js";
+import { controlPlaneConciergeHost } from "../../../apps/remi/modules/feishu/host.js";
+import type { FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
 import { handleTaskInteractionEvent, interactionMarker, registerQuestionCardClient } from "@connectors/feishu/task-interaction.js";
 import { FeishuConnector } from "@connectors/feishu/index.js";
 

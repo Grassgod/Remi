@@ -1652,7 +1652,7 @@ export class MultiremiDaemon {
   /**
    * Let this process host the workspace Feishu concierge (MUL-206). Passing a
    * host is what advertises `feishu_concierge_protocol` on the heartbeat, so a
-   * daemon that cannot boot a Remi core never gets offered the bot.
+   * daemon without the channel module never gets offered the bot.
    */
   setFeishuConciergeHost(host: FeishuConciergeHost | null): void {
     if (!host) {

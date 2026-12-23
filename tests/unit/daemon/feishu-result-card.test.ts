@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
-import { readFeishuResultMetadata, sendResultCardLane } from "../../../apps/remi/cli/multiremi.js";
+import { readFeishuResultMetadata, sendResultCardLane } from "../../../apps/remi/modules/feishu/outbound.js";
 import type { MultiremiDaemon } from "@multiremi/daemon.js";
 import type { MultiremiFeishuBotOutboundDelivery } from "@multiremi/contracts/types.js";
 import type { TraceEvent } from "@multiremi/contracts/trace.js";
-import type { FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
+import type { FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
 import { terminal, transcript } from "../connectors/feishu-native-harness.js";
 
 type Reader = Pick<MultiremiDaemon, "subscribeTrace" | "getFeishuBotTaskSnapshot">;

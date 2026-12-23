@@ -3,7 +3,7 @@
  *
  * Per-lane serialization (AsyncLock) and thread-aware session-key derivation.
  * Used by the Remi core library; the foreground Feishu connector submits
- * platform Chat/Task operations through apps/remi/cli/multiremi.ts. Task
+ * platform Chat/Task operations through apps/remi/modules/feishu/tasks.ts. Task
  * claiming and reporting live in packages/server/src/worker/daemon.ts.
  */
 

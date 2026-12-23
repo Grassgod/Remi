@@ -18,7 +18,8 @@ summary: 从 CLI、Web 和飞书入口追踪到 API、存储与 Agent 执行，�
 | `frontend/apps/web` | Next.js Web 入口 | [应用目录](../frontend/apps/web)、[前端地图](dev/frontend.md) |
 | `packages/server` | Hono API、wire 序列化、领域存储、平台 worker | [API 组合与服务启动](../packages/server/src/api/server.ts)、[Store](../packages/server/src/store/store.ts) |
 | `packages/daemon` | 共享 AgentRuntime、工作目录/插件/MCP/提示词组装、lane 和定时调度 | [runtime.ts](../packages/daemon/src/agent-runtime/runtime.ts)、[orchestrator.ts](../packages/daemon/src/orchestrator.ts)、[scheduler.ts](../packages/daemon/src/scheduler.ts) |
-| `packages/remi` | Remi core 库与会话辅助代码；当前 foreground 的飞书消息接线位于 `apps/remi/cli/multiremi.ts` | [core.ts](../packages/remi/src/core.ts)、[当前 foreground](../apps/remi/cli/multiremi.ts) |
+| `packages/remi` | Remi core 库与会话辅助代码 | [core.ts](../packages/remi/src/core.ts) |
+| 内置模块 | 服务端装配路由和消息采集，前台 daemon 装配常驻通道 | [共享内核](../packages/shared/src/module-kernel.ts)、[服务端清单](../packages/server/src/modules/all.ts)、[daemon 清单](../apps/remi/modules/all.ts) |
 | `packages/acp` | ACP 连接、接入配置（Antigravity）与统一 provider 事件 | [provider 工厂](../packages/acp/src/runtime-provider.ts)、[client.ts](../packages/acp/src/client.ts)、[adapter registry](../packages/acp/src/adapters/index.ts) |
 | `packages/connectors` | 平台消息接收与回复适配 | [base.ts](../packages/connectors/src/base.ts)、[feishu](../packages/connectors/src/feishu) |
 | `packages/contracts` / `shared` / `auth` | 共享类型、配置/基础设施、认证 | [contracts](../packages/contracts/src)、[shared](../packages/shared/src)、[auth](../packages/auth/src) |
@@ -26,6 +27,31 @@ summary: 从 CLI、Web 和飞书入口追踪到 API、存储与 Agent 执行，�
 当前执行实现跨两个包：领取、上报、取消与恢复的主循环在
 [server/worker/daemon.ts](../packages/server/src/worker/daemon.ts)，它调用 `packages/daemon` 的运行时构件。
 排查任务执行时两个位置都要看；包名不等于全部生命周期的归属。
+
+## Core 与内置模块
+
+平台保留身份认证、工作区、Chat/Task、Agent 执行、持久化和消息调度。内置模块通过
+[ModuleKernel](../packages/shared/src/module-kernel.ts) 接入。每个进程按清单顺序创建自己的内核。
+模块用 `id`、`api: 1` 和 `contributes` 声明接口。内核在调用任何钩子前检查重复 ID、API 版本、可用接口和实现类型。
+[PluginRegistry](../packages/daemon/src/agent-runtime/plugins/registry.ts) 继续管理外部插件。
+
+| 宿主 | 接口 | 接入点 |
+|---|---|---|
+| [服务端](../packages/server/src/modules/host.ts) | `routes(app, deps)` | [飞书模块](../packages/server/src/modules/feishu.ts)注册工作区 `/feishu-bot` 和兼容 `/feishu` 路由。宿主传入 Store 和消息提供者注册表。 |
+| 服务端 | `messageProvider()` | [Lark CLI 模块](../packages/server/src/modules/messaging.ts)创建 `lark_cli`。HTTP 和轮询调度共用同一个注册表。 |
+| [前台 daemon](../apps/remi/modules/host.ts) | `attach(daemon, context)` | [飞书通道](../apps/remi/modules/feishu/module.ts)在首次心跳前为每个 Runtime 安装独立的 host。控制面选择实际持有连接的 Runtime。 |
+
+新增模块时先实现相应宿主的接口，再加入该进程的 `modules/all.ts`。采集模块仍履行
+[MessageProvider 契约](../packages/contracts/src/messaging.ts)。通道的 `attach` 返回清理函数。
+收到退出信号、启动中途失败或所有 Runtime 退出时，宿主等待已安装模块全部停止，再释放工作区租约。
+
+**装配范围**　默认配置保留现有功能。测试或嵌入方可向 `createMultiremiApp` 和 `startMultiremiServer`
+传入 `modules: []`，此时上述两组路由返回 404，通用 `/messaging` 仍可用，默认提供者列表为空。
+显式传入的 `messagingProviders` 优先。daemon 的 `--once` 跳过常驻模块。
+这些选项控制进程启动时的注册。飞书数据表、控制面 RPC、出站队列和前端页面仍随应用提供，构建产物仍包含飞书代码。
+
+[装配和生命周期测试](../tests/unit/multiremi/module-kernel.test.ts)覆盖默认、空清单和单模块组合。
+[架构测试](../tests/arch/module-kernel.test.ts)检查两端入口与具体通道的导入边界。
 
 ## 三条数据流
 
@@ -74,7 +100,11 @@ Runtime 可持有独立的[持久化工作区](dev/runtime-workspaces.md)：绑�
 
 Chat 与 Issue 独立，Chat 创建时保存项目或本机目录选择；Runtime 本机目录不附加项目仓库；项目聊天优先采用项目所选的 `local_directory`，否则在托管 Chat 目录自动准备项目显式声明的仓库，后续复用已有 worktree。未选工作位置时使用自动 Chat 目录。`run_only` 自动化每次运行新开一个带来源（`origin`）的 Chat，运行判断无需报告时执行 `remi automation quiet`，完成后该 Chat 自动归档；列表默认只显示用户的对话。在 Chat 中创建 Issue 不绑定会话，也不继承新 Issue 的上下文；普通私聊不接收 Issue 播报。飞书群 Issue 话题的归属由 [FeishuBotRepo](../packages/server/src/store/repos/feishu-bot-repo.ts)维护，投递和任务领取检查绑定、Issue、工作区、Chat 与 Agent 一致性；归属不明的旧关联按[迁移手册](migrations/chat-issue-decoupling.md)审计恢复。[claim wire](../packages/server/src/api/wire/tasks.ts)保留有预算的会话 projection，仅向已确认的 Issue 话题附加按 `relay:<chat_session_id>` 游标读取的 Issue 日志（最多 100 条，并给出续读位置）；转述任务完成才推进游标。详见 [Chat 契约](chat.md)。
 
-**飞书聊天**：[controlPlaneConciergeHost / createFeishuTaskHandler](../apps/remi/cli/multiremi.ts)启动 connector；普通消息经 daemon client 提交平台 Chat/Task，再走上面的任务执行链。connector 从 task 事件流回复；去重、运行中 steering、取消与人工请求也使用平台 task。当前 foreground 不实例化 `packages/remi` 的 `Remi` core，不能以该库的 `_process()` 作为当前 bot 入口。
+**飞书聊天**由 [controlPlaneConciergeHost](../apps/remi/modules/feishu/host.ts) 启动 [connector](../apps/remi/modules/feishu/channel.ts)。
+[createFeishuTaskHandler](../apps/remi/modules/feishu/tasks.ts) 处理命令并通过 [FeishuRuntime](../apps/remi/modules/feishu/port.ts)
+把普通消息提交到平台 Chat/Task。去重、运行中 steering、取消和人工请求共用平台任务。
+[任务订阅](../apps/remi/modules/feishu/trace.ts)提供事件流，[出站处理](../apps/remi/modules/feishu/outbound.ts)发送回执和交互卡片。
+前台 daemon 不实例化 `packages/remi` 中的 `Remi` 类。
 工作区的 [Feishu bot 配置](../packages/server/src/store/repos/feishu-bot-repo.ts)指定 Agent 和 Runtime；
 bot 控制指令携带版本和期望状态。[concierge supervisor](../packages/server/src/worker/feishu-concierge.ts)经鉴权接口拉取 assignment 后串行协调 connector 的启动、停止与重试，应用凭据不随心跳下发。持久化出站投递使用 `feishu.outbound`，发出后收到 ACK 才领取原有租约；断连前未确认的投递由 DB 快照重推，不改变投递数据模型。自动 Issue 话题及负责人轮次完成推送见[飞书接入契约](feishu-message-ingestion.md)。
 

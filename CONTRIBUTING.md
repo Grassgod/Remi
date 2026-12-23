@@ -12,7 +12,7 @@ For dependency changes, use the public registry and verify [the lockfile guard](
 
 | Change | Sources and validation |
 |---|---|
-| Connector | [Connector interface](packages/connectors/src/base.ts), [Feishu implementation](packages/connectors/src/feishu), [foreground task wiring](apps/remi/cli/multiremi.ts), [concierge supervisor](packages/server/src/worker/feishu-concierge.ts); tests in [connectors](tests/unit/connectors) |
+| Connector | [Connector interface](packages/connectors/src/base.ts), [Feishu implementation](packages/connectors/src/feishu), [daemon modules](apps/remi/modules/all.ts), [foreground task wiring](apps/remi/modules/feishu/tasks.ts), [concierge supervisor](packages/server/src/worker/feishu-concierge.ts); tests in [connectors](tests/unit/connectors) |
 | ACP backend | [AgentAdapter contract](packages/contracts/src/acp-protocol.ts), [adapter registry](packages/acp/src/adapters/index.ts), [provisioning](packages/acp/src/provision.ts), [runtime assembly](packages/daemon/src/agent-runtime/runtime.ts); tests in [acp](tests/unit/acp) |
 | Platform API / CLI | [routers](packages/server/src/api/routers), [wire serialization](packages/server/src/api/wire), [domain repos](packages/server/src/store/repos), [CommandRegistry](apps/remi/cli/core/command-registry.ts); follow [CLI contract](docs/cli-command-migration.md) |
 | Scheduled work | [autopilot repos](packages/server/src/store/repos/autopilots-repo.ts), [scheduler](packages/daemon/src/scheduler.ts), [task worker](packages/server/src/worker/daemon.ts) |

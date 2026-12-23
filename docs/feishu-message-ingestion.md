@@ -15,14 +15,14 @@ summary: 当前机器人 Chat/Issue 话题与轮次推送，以及独立的 Mess
 - **自动话题**：[工作区配置](../packages/server/src/issue-topics/config.ts)默认关闭，启用需目标群 `chat_id`，可按 `project_ids` 限制；空项目列表表示不限制项目。配置写入要求人类工作区管理员，[workspace CLI](../apps/remi/cli/commands/workspace.ts)提供 `remi workspace issue-topics get/set`。话题创建还需 bot 在线，根消息进入持久化 outbox；缺少条件不代表以后会自动补建。群消息自动建单另受发送者与 Agent 提议策略约束。
 - **增量上下文**：[AgentIssueUpdatesRepo](../packages/server/src/store/repos/agent-issue-updates-repo.ts)仅对有效飞书 Issue 话题及已启用的通知通道合并活动，过滤目标会话自己的回声。更新写成待投递消息，不逐条唤醒 Agent；[claim wire](../packages/server/src/api/wire/tasks.ts)按预算附加该话题的 Issue 与摘要。普通私聊不接收这些播报，摘要不能替代 Issue 详情与评论查询。
 - **轮次推送**：[TasksRepo](../packages/server/src/store/repos/tasks-repo.ts)在非 Chat 轮进入终态时，对它绑定的 Issue Session 单及它通过消息 `task_id`（源轮 ID）写过评论的其他单，逐单检查没有活跃 Issue 轮后准备话题总结。两条路径在结束事务内复用 relay 信封与话题推送，信封按 `relay:<issue_id>:<turn_id>` 在各绑定的 Chat 中去重；同一单的多条消息在每个有效绑定各推一次，同群不同话题也分别投递。round push 的 `leader_task_id` 保存源 turn ID，以 `(binding_id,leader_task_id)` 去重；尝试失败后等待同轮的替换尝试结束才报告。Chat 轮不触发，避免话题回复循环叫醒。需要人工输入时也可准备话题提醒。领取、投递与完成均核对绑定、Issue、工作区、Chat 和 Agent 的一致性，失配不继续发送。话题总结本身不自动修改 Issue 状态或追加 Issue 评论。
-- **出站投递**：控制面只在已落库的 bot 状态为 `online` 且 revision 匹配时领取带租约的 delivery，通过 daemon 下发，经 [concierge host](../apps/remi/cli/multiremi.ts)发送并回报；失败按持久化 outbox 规则重试。bot 状态改为确认落库的 RPC 上报并独立随心跳补报，防止丢失 `online` 后无人领取。[send.ts](../packages/connectors/src/feishu/send.ts)使用 delivery 幂等键，根消息成功后以返回的消息 ID 固定话题目标；这不等于真实飞书端已验证恰好一次投递。
+- **出站投递**：控制面只在已落库的 bot 状态为 `online` 且 revision 匹配时领取带租约的 delivery，通过 daemon 下发，经 [concierge host](../apps/remi/modules/feishu/host.ts)发送并回报；失败按持久化 outbox 规则重试。bot 状态改为确认落库的 RPC 上报并独立随心跳补报，防止丢失 `online` 后无人领取。[send.ts](../packages/connectors/src/feishu/send.ts)使用 delivery 幂等键，根消息成功后以返回的消息 ID 固定话题目标；这不等于真实飞书端已验证恰好一次投递。
 - **决策卡片**：[共享卡片构造器](../packages/shared/src/feishu-task-card.ts)的输入框 `max_length` 不超过飞书上限 1000，Issue 决策的自定义回答上限为 1000。Issue 决策与任务人工请求的发送入口均只在不可重试的卡片拒收时降级文字（`send_failed`）；已有有效收件人时，文字开头保留该人的 @。没有收件人的降级不 @，可重试错误继续交给 outbox 退避，不提前发文字。正常提交与原卡片终态更新规则见[话题回复契约](feishu-topic-replies.md)。
 
 ### 斜杠命令与「结束任务」
 
 飞书客户端在原生 CoT 消息上渲染「中断」按钮（7.71 起）。点击后**客户端不是回调应用，而是以用户身份发一条普通文本消息**：单聊为 `/stop`，群聊为 `@bot /stop`；飞书接入参考要求接入方像 `/help` 一样在 prompt 前拦截它。正因为它是用户消息，入站链路不会过滤，必须由命令层识别。
 
-命令识别在 daemon Task 模式的 `createFeishuTaskHandler`（[apps/remi/cli/multiremi.ts](../apps/remi/cli/multiremi.ts)），匹配源是 `metadata.rawContent`（连接器已剥离 @机器人），**不是 `message.text`** —— 后者带群聊 `贺华杰: ` 前缀与引用回复的 `[Replying to: …]` 前缀，按它匹配会让群内所有命令失配并落回建任务。解析规则见 [feishu-commands.ts](../apps/remi/cli/feishu-commands.ts)：`^\/([A-Za-z][\w-]*)(?:\s+([\s\S]*))?$`，命令名大小写不敏感，忽略首尾空白。
+命令识别在 daemon Task 模式的 `createFeishuTaskHandler`（[tasks.ts](../apps/remi/modules/feishu/tasks.ts)），匹配源是 `metadata.rawContent`（连接器已剥离 @机器人），**不是 `message.text`** —— 后者带群聊 `贺华杰: ` 前缀与引用回复的 `[Replying to: …]` 前缀，按它匹配会让群内所有命令失配并落回建任务。解析规则见 [commands.ts](../apps/remi/modules/feishu/commands.ts)：`^\/([A-Za-z][\w-]*)(?:\s+([\s\S]*))?$`，命令名大小写不敏感，忽略首尾空白。
 
 | 命令 | 行为 |
 |---|---|
@@ -31,7 +31,7 @@ summary: 当前机器人 Chat/Issue 话题与轮次推送，以及独立的 Mess
 | `/status` | 回一张对话快照卡（对话 / 任务 / 状态 / 工作目录） |
 | 其他裸斜杠单 token（如 `/clear`、已下线的 `/esc` `/sessions` `/context` `/cwd` `/compact`） | 回中文提示卡，列出 `/stop /new /status`，**不建任务、不建 Issue** |
 
-命令表只有这三项（`apps/remi/cli/feishu-commands.ts` 的 `FEISHU_COMMANDS`）。已下线的名字**不留别名**：`/esc` 曾是 `/stop` 的同义词，现在与 `/clear` 一样落入提示卡。
+命令表只有这三项（`apps/remi/modules/feishu/commands.ts` 的 `FEISHU_COMMANDS`）。已下线的名字**不留别名**：`/esc` 曾是 `/stop` 的同义词，现在与 `/clear` 一样落入提示卡。
 
 带参数或含第二个 `/` 的消息（如 `/data00/home/x 看下`、`/help 怎么用`）按普通消息提交，避免误伤。`receive.ts` 的 `isSlashCommand` 群准入豁免保持不变——这是群聊里不 @ 机器人也能收到 `/stop` 的前提。
 
@@ -52,7 +52,7 @@ Issue 话题不出现在 Web/CLI 私聊和待处理列表中。旧关联按确�
 | Connection | 绑定 provider/channel 与配置，保存连接健康状态。见[MessagingRepo](../packages/server/src/store/repos/messaging-repo.ts)。 |
 | Source | 绑定 Connection，设置会话 allowlist、启用状态、轮询间隔及保留策略。 |
 | Scheduler | 租约、增量游标、重叠时间窗、去重、未处理重试和过期清理。见[scheduler.ts](../packages/server/src/messaging/scheduler.ts)。 |
-| Lark CLI Provider | 通过 argv 调用 lark-cli；执行渠道读取、结构归一、连接配置和交互授权。见[provider.ts](../packages/server/src/messaging/providers/lark-cli/provider.ts)、[runner.ts](../packages/server/src/messaging/providers/lark-cli/runner.ts)。 |
+| Lark CLI Provider | [服务端模块](../packages/server/src/modules/messaging.ts)注册提供者，后者通过 argv 调用 lark-cli，执行渠道读取、结构归一、连接配置和交互授权。见[provider.ts](../packages/server/src/messaging/providers/lark-cli/provider.ts)、[runner.ts](../packages/server/src/messaging/providers/lark-cli/runner.ts)。 |
 | Outcomes | 通知、回复草稿、Issue 提案和处理审计。见[outcomes.ts](../packages/server/src/messaging/outcomes.ts)。 |
 
 Provider manifest 当前声明 pull、会话检索/读取、send/reply、attachmentDownload、edit/recall、连接配置及交互授权；不支持 push、attachmentUpload、mention、reaction。**Provider 能力不等于已发布的用户 API**：当前 [Messaging 路由](../packages/server/src/api/routers/messaging.ts)提供采集/查询/处理结果/提案操作，没有通用发送或附件下载端点。采集产生的回复草稿是 Inbox 内容，不会自动发送飞书消息。

@@ -12,7 +12,7 @@ import { buildTaskPromptArtifact } from "@multiremi/prompt.js";
 import type { SqlDatabase } from "@multiremi/store/db/postgres.js";
 import type { MultiremiDaemon } from "@multiremi/daemon.js";
 import type { IncomingMessage, TaskStreamMeta } from "@connectors/base.js";
-import { createFeishuTaskHandler } from "../../../apps/remi/cli/multiremi.js";
+import { createFeishuTaskHandler } from "../../../apps/remi/modules/feishu/tasks.js";
 import { createHistoricalDatabase, createLocalStore, db, resetMultiremiTestEnv } from "./helpers.js";
 
 import { bindFeishuTopicFixture } from "./feishu-topic-fixture.js";

@@ -1,5 +1,6 @@
-import { MessageProviderRegistry } from "./registry.js";
-import { LarkCliMessageProvider } from "./providers/lark-cli/index.js";
+import type { MessageProviderRegistry } from "./registry.js";
+import { builtinMessagingModules } from "../modules/messaging.js";
+import { messageProvidersFor, serverKernel } from "../modules/host.js";
 
 export { MessageProviderRegistry } from "./registry.js";
 export {
@@ -24,5 +25,5 @@ export {
  * visible Connection status instead of a missing feature.
  */
 export function createMessageProviderRegistry(): MessageProviderRegistry {
-  return new MessageProviderRegistry([new LarkCliMessageProvider()]);
+  return messageProvidersFor(serverKernel(builtinMessagingModules));
 }

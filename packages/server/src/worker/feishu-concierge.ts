@@ -41,7 +41,7 @@ export interface FeishuConciergeStartResult {
 
 /**
  * The process that actually owns the connector transport. Implemented by the
- * daemon foreground in `apps/remi/cli/multiremi.ts`; the supervisor stays free
+ * daemon module in `apps/remi/modules/feishu/host.ts`. The supervisor stays free
  * of connector dependencies so it is testable without starting an Agent.
  */
 export interface FeishuConciergeHost {

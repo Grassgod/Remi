@@ -575,7 +575,7 @@ export function registerMessagingRoutes(app: Hono, deps: RouterDeps): void {
  * report expected failures as a status, not an exception.
  */
 export async function probeConnection(
-  deps: RouterDeps,
+  deps: Pick<RouterDeps, "store" | "messagingProviders">,
   connection: MessageConnection,
 ): Promise<{ connection: MessageConnection; health: MessageProviderHealth | null }> {
   const repo = deps.store.messaging;

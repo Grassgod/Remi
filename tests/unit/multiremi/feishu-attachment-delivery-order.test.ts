@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { controlPlaneConciergeHost } from "../../../apps/remi/cli/multiremi.js";
-import type { FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
+import { controlPlaneConciergeHost } from "../../../apps/remi/modules/feishu/host.js";
+import type { FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
 import type { MultiremiDaemon } from "@multiremi/worker/daemon.js";
 import { deliverFeishuOutbound } from "@multiremi/worker/feishu-outbound.js";
 import { createLocalStore, db, resetMultiremiTestEnv } from "./helpers.js";

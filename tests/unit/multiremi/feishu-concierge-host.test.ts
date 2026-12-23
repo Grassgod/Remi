@@ -7,9 +7,11 @@
  */
 
 import { describe, expect, it } from "bun:test";
-import { attachControlPlaneConciergeHosts, controlPlaneConciergeHost } from "../../../apps/remi/cli/multiremi.js";
+import { feishuDaemonModule } from "../../../apps/remi/modules/feishu/module.js";
+import { runWithDaemonModules } from "../../../apps/remi/modules/host.js";
+import { controlPlaneConciergeHost } from "../../../apps/remi/modules/feishu/host.js";
 import type { FeishuConciergeHost } from "@multiremi/worker/feishu-concierge.js";
-import type { bootFeishuChannel, FeishuChannelHandle } from "../../../apps/remi/cli/agent.js";
+import type { bootFeishuChannel, FeishuChannelHandle } from "../../../apps/remi/modules/feishu/channel.js";
 import type { MultiremiDaemon } from "@multiremi/worker/daemon.js";
 import type {
   MultiremiAgent,
@@ -171,32 +173,33 @@ describe("control-plane Feishu concierge host", () => {
     }
     const channels: ReturnType<typeof fakeChannel>[] = [];
     const ports: number[] = [];
-    const stop = attachControlPlaneConciergeHosts(daemons.map(test => test.daemon), {
-      workspacesRoot: () => "/tmp/workspaces",
-      boot: async (_authorize, options) => {
-        ports.push(options!.daemonPort!);
-        const channel = fakeChannel();
-        channels.push(channel);
-        return channel.handle;
-      },
+    const feishu = feishuDaemonModule(async (_authorize, options) => {
+      ports.push(options!.daemonPort!);
+      const channel = fakeChannel();
+      channels.push(channel);
+      return channel.handle;
     });
-    expect(hosts).toHaveLength(2);
-    // Codex is normally the second daemon; it must boot using its own port.
-    await hosts[1]!.start(assignment({ runtime_id: "rt_codex" }));
-    await hosts[0]!.stop();
-    expect(channels[0]!.stops()).toBe(0);
-    expect(await hosts[1]!.uploadImage!(Buffer.from("codex image"))).toEqual({ imageKey: "img_uploaded" });
-    // Simulate the control plane's stopped-before-started handover to Claude.
-    await hosts[1]!.stop();
-    await hosts[0]!.start(assignment({ runtime_id: "rt_claude" }));
-    channels[0]!.fail(new Error("late failure from the stopped Codex channel"));
-    await Promise.resolve();
-    await hosts[1]!.stop();
-    expect(channels[1]!.stops()).toBe(0);
-    expect(await hosts[0]!.uploadImage!(Buffer.from("claude image"))).toEqual({ imageKey: "img_uploaded" });
-    expect(ports).toEqual([4243, 4242]);
-    expect(daemons.flatMap(test => test.failures)).toEqual([]);
-    await Promise.all([stop(), stop()]);
+    await runWithDaemonModules([feishu], daemons.map(test => test.daemon), {
+      workspacesRoot: () => "/tmp/workspaces",
+    }, async stop => {
+      expect(hosts).toHaveLength(2);
+      // Codex is normally the second daemon; it must boot using its own port.
+      await hosts[1]!.start(assignment({ runtime_id: "rt_codex" }));
+      await hosts[0]!.stop();
+      expect(channels[0]!.stops()).toBe(0);
+      expect(await hosts[1]!.uploadImage!(Buffer.from("codex image"))).toEqual({ imageKey: "img_uploaded" });
+      // Simulate the control plane's stopped-before-started handover to Claude.
+      await hosts[1]!.stop();
+      await hosts[0]!.start(assignment({ runtime_id: "rt_claude" }));
+      channels[0]!.fail(new Error("late failure from the stopped Codex channel"));
+      await Promise.resolve();
+      await hosts[1]!.stop();
+      expect(channels[1]!.stops()).toBe(0);
+      expect(await hosts[0]!.uploadImage!(Buffer.from("claude image"))).toEqual({ imageKey: "img_uploaded" });
+      expect(ports).toEqual([4243, 4242]);
+      expect(daemons.flatMap(test => test.failures)).toEqual([]);
+      await Promise.all([stop(), stop()]);
+    });
     expect(shutdowns).toEqual([1, 1]);
     expect(channels.map(channel => channel.stops())).toEqual([1, 1]);
   });

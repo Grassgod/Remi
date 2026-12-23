@@ -13,7 +13,7 @@ import { MultiremiDaemonClient } from "@multiremi/client.js";
 import type { FeishuBotCancelResult } from "@multiremi/contracts/types.js";
 import type { MultiremiDaemon } from "@multiremi/worker/daemon.js";
 import type { TaskStreamEvent } from "@connectors/base.js";
-import { createFeishuTaskHandler } from "../../../apps/remi/cli/multiremi.js";
+import { createFeishuTaskHandler } from "../../../apps/remi/modules/feishu/tasks.js";
 import { jsonResponse } from "./helpers.js";
 
 /**
