@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>系统架构</title>
   <meta name="description" content="了解桌面宿主、Cordis 插件和界面状态的分工，核对会话交互与性能。">
-  <meta name="doc-order" content="20">
-  <meta name="doc-sources" content="AGENTS.md apps/desktop/** packages/runtime/** packages/sdk/** packages/contracts/** plugins/*/core/** plugins/*/*/src/ui/**">
-  <style data-doc-asset="docs.css">
+  <style data-shared>
 :root {
   color-scheme: light dark;
   --bg: var(--background, light-dark(#fff, #13171e));
@@ -118,7 +116,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <p>涉及多个参与者时，谁有权给谁派活，见<a href="command-topology.html">用拓扑表达指挥权</a>。这个关系与插件之间的调用方向无关。</p>
   <section id="source">
     <h2>源码目录与职责</h2>
-    <p>以下路径来自 <a href="../AGENTS.md">Remi 开发规范</a>，表示规划中的源码布局，开发时按需创建。</p>
+    <p>源码布局和文档存放规则见 <a href="../AGENTS.md">Remi 开发规范</a>，整理方案和更新专题的方法见<a href="maintenance.html#placement">维护指南</a>。各目录按需创建。</p>
     <table>
       <thead><tr><th>目录</th><th>负责什么</th></tr></thead>
       <tbody>
@@ -128,7 +126,8 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
         <tr><th><code>packages/contracts/</code></th><td>定义宿主与插件共享的通信协议和数据校验规则。</td></tr>
         <tr><th><code>plugins/</code></th><td>按业务服务分组。每组有一个核心插件和零到多个扩展。具体数据归属见<a href="domain-model.html#models">模型职责表</a>。</td></tr>
         <tr><th><code>tests/</code></th><td>存放跨插件集成测试和桌面端到端测试。单元测试放在被测代码旁。</td></tr>
-        <tr><th><code>docs/</code></th><td>维护开发文档、架构决策和领域模型。<code>scripts/docs.mjs</code> 负责本地目录生成与检查。</td></tr>
+        <tr><th><code>docs/</code></th><td>存放随项目持续维护的正式 HTML 文档。</td></tr>
+        <tr><th><code>tmp/</code></th><td>在本地存放技术方案、草稿和临时验证材料。</td></tr>
       </tbody>
     </table>
   </section>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Remi 开发文档</title>
-  <style data-doc-asset="docs.css">
+  <style data-shared>
 :root {
   color-scheme: light dark;
   --bg: var(--background, light-dark(#fff, #13171e));
@@ -107,22 +107,17 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 <body>
 <header class="bar">
   <a class="brand" href="index.html">Remi <span>开发文档</span></a>
-  <nav aria-label="文档入口">
-    <a href="../remi-docs.html">单文件合订版</a>
-    <a href="../AGENTS.md">仓库规范 ↗</a>
-  </nav>
+  <a href="../AGENTS.md">仓库规范 ↗</a>
 </header>
 <main>
   <h1>开发文档</h1>
   <p class="intro">Remi 是桌面端 Agent 工作台。用户可以直接开聊，也可以围绕一项任务组织多个会话，跟踪执行过程和验收结果。</p>
   <nav class="catalog" aria-label="开发文档目录">
-    <!-- catalog:start -->
     <a class="topic" href="domain-model.html"><strong>领域模型</strong><span>从会话追踪一次执行，查看任务、轮次、重试、运行位置和负责的插件。</span></a>
     <a class="topic" href="architecture.html"><strong>系统架构</strong><span>了解桌面宿主、Cordis 插件和界面状态的分工，核对会话交互与性能。</span></a>
     <a class="topic" href="command-topology.html"><strong>用拓扑表达指挥权</strong><span>同一组人和 Agent，只换一条直接授权边，看谁能要求开发者返工。</span></a>
     <a class="topic" href="plugins.html"><strong>插件规范</strong><span>用飞书和 Telegram 说明 Core 的职责、渠道注册、消息发送和资源回收。</span></a>
-    <a class="topic" href="maintenance.html"><strong>文档维护</strong><span>按改动查找专题，直接编辑 HTML，增补维护规则并在本地验证。</span></a>
-    <!-- catalog:end -->
+    <a class="topic" href="maintenance.html"><strong>文档维护</strong><span>区分正式文档与临时材料，了解如何更新专题、目录和图表并验证结果。</span></a>
   </nav>
   <footer>文档描述当前设计。各专题会注明尚待确认的关系与实现边界。</footer>
 </main>
