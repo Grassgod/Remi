@@ -29,7 +29,7 @@ describe("real Docker startup reproduction fixture", () => {
     const paths = ["deploy/docker/**", "packages/platform-updater/**", "scripts/check-compose-startup.ts"];
     expect(workflow.on.pull_request.paths).toEqual(paths);
     expect(workflow.on.push.paths).toEqual(paths);
-    expect(workflow.on.push.branches).toEqual(["main"]);
+    expect(workflow.on.push.branches).toEqual(["legacy"]);
     expect(Object.hasOwn(workflow.on, "workflow_dispatch")).toBe(true);
     expect(workflow.jobs.startup.steps.some((step: { run?: string }) => step.run === "bun run scripts/check-compose-startup.ts")).toBe(true);
   });

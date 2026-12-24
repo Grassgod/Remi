@@ -96,7 +96,7 @@ describe("application compose stack", () => {
       expect(job.steps[install].if ?? "").not.toContain("cache-hit");
       for (const step of job.steps.filter((step: any) => step.uses === "actions/cache/save@v4")) {
         expect(["guards", "runtime-platform"]).toContain(jobName);
-        expect(step.if).toContain("github.ref == 'refs/heads/main'");
+        expect(step.if).toContain("github.ref == 'refs/heads/legacy'");
         expect(step.if).toContain("github.event_name != 'pull_request'");
         if (jobName === "runtime-platform") expect(step.if).toContain("matrix.os == 'macos-latest'");
       }
