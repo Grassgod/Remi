@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>系统架构</title>
+  <meta name="description" content="了解桌面宿主、Cordis 插件和界面状态的分工，核对会话交互与性能。">
+  <meta name="doc-order" content="20">
+  <meta name="doc-sources" content="AGENTS.md apps/desktop/** packages/runtime/** packages/sdk/** packages/contracts/** plugins/*/core/** plugins/*/*/src/ui/**">
+  <style data-doc-asset="docs.css">
+:root {
+  color-scheme: light dark;
+  --bg: var(--background, light-dark(#fff, #13171e));
+  --fg: var(--foreground, light-dark(#172334, #ecf2fa));
+  --muted-ink: light-dark(#536178, #b4c0d4);
+  --line: color-mix(in srgb, var(--fg) 16%, transparent);
+  --soft: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --green: light-dark(#08776e, #74dcc6);
+  --blue: light-dark(#234bb4, #a0c2ff);
+  --mono: var(--font-mono, ui-monospace), 'SFMono-Regular', Consolas, monospace;
+  --radius-doc: var(--radius, 10px);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { scroll-padding-block: 1rem }
+body {
+  margin: 0;
+  font: 15px/1.75 var(--font-sans, system-ui), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  color: var(--fg);
+  background-color: var(--bg);
+  overflow-wrap: anywhere;
+}
+.bar, main { width: min(92%, 920px); margin-inline: auto }
+.bar, .brand, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px }
+.bar, footer { justify-content: space-between; font-size: .87rem }
+.bar { padding-block: 22px; border-bottom: 1px solid var(--line) }
+.brand { font: 760 1.12rem/1.4 system-ui, sans-serif; letter-spacing: -.035em; gap: 10px }
+.brand::before {
+  content: ''; width: 17px; height: 17px; display: block; border: 3px solid var(--blue);
+  border-radius: 50% 50% 50% 3px; box-shadow: inset 0 0 0 3px var(--bg); background: var(--green);
+}
+.brand span { font: 500 .85rem/1.2 system-ui, sans-serif; letter-spacing: 0; color: var(--muted-ink) }
+a { color: var(--blue); text-underline-offset: .21em; text-decoration-color: color-mix(in srgb, var(--blue) 42%, transparent) }
+.bar a, footer a, .topic { text-decoration: none }
+.bar a { color: var(--muted-ink) }
+.bar .brand { color: var(--fg) }
+a:hover, .bar a:hover { color: var(--blue); text-decoration: underline }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
+main { padding-block: 34px 26px }
+h1, h2, h3, p, ul, ol, pre { margin: 0 }
+h1, h2, h3 { letter-spacing: -.025em; font-weight: 680; line-height: 1.4; text-wrap: balance }
+h1 { font-size: clamp(1.74rem, 4vw, 2.18rem) }
+h2 { font-size: 1.25rem; margin: 34px 0 10px }
+h3 { font-size: 1.02rem; margin: 23px 0 8px }
+p + p, p + ul, ol, li + li { margin-top: 7px }
+ol + p, ul + p { margin-top: 12px }
+.intro { font-size: 1rem; color: var(--muted-ink); margin: 9px 0 24px; max-width: 48em }
+ol, ul { padding-inline-start: 1.45em }
+li::marker { font-weight: 650; color: var(--green) }
+button, summary { cursor: pointer; touch-action: manipulation }
+button { font: inherit }
+code, pre { font: .9em/1.6 var(--mono); font-variant-ligatures: none; color: var(--blue) }
+pre { white-space: pre-wrap; padding: 16px; border-radius: var(--radius-doc); background: var(--soft); color: var(--fg); margin: 14px 0 }
+pre code { font: inherit; color: inherit }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: .92rem; line-height: 1.65 }
+th, td { text-align: start; vertical-align: top; padding: 11px 10px; border-bottom: 1px solid var(--line) }
+th:first-child { padding-left: 0 }
+tr > :last-child { padding-right: 0 }
+thead th { background: var(--bg); color: var(--muted-ink); font-size: .8rem; font-weight: 550 }
+tbody th { font-weight: 620 }
+strong { font-weight: 640 }
+footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line); color: var(--muted-ink) }
+.note { padding-left: 14px; border-left: 3px solid var(--green); margin-block: 18px }
+.catalog { display: block; margin-block: 24px }
+.catalog h2 { font-size: 1rem; margin: 26px 0 4px }
+.topic {
+  display: grid; grid-template-columns: 27% 1fr 22px; align-items: center; gap: 14px;
+  padding-block: 21px; color: var(--fg); border-bottom: 1px solid var(--line);
+}
+.topic:first-child { border-top: 1px solid var(--line) }
+.topic strong { font-size: 1.08rem }
+.topic::after { content: '→'; font-size: 1.2rem; color: var(--blue) }
+.topic span { color: var(--muted-ink); font-size: .92rem }
+.topic:hover { text-decoration: none }
+.topic:hover strong { text-decoration: underline }
+@media (max-width: 650px) {
+  .bar { padding-block: 15px }
+  nav { gap: 5px 15px; font-size: .82rem }
+  main { padding-block: 22px 14px }
+  body, .intro { font-size: .91rem }
+  .topic { grid-template-columns: 1fr auto; gap: 4px 12px; padding-block: 14px }
+  .topic span { grid-area: 2/1 }
+  .topic::after { grid-area: 1/2/3/3 }
+  table, tbody, tbody :is(th, td) { display: block }
+  thead { position: absolute; left: -10000px; width: 1px; overflow: hidden }
+  tbody tr { display: block; padding-block: 11px; border-bottom: 1px solid var(--line) }
+  tbody :is(th, td) { padding: 1px 0; border: none; font-size: .88rem }
+  tbody th { color: var(--green) }
+  tbody td:last-child { color: var(--muted-ink) }
+}
+@media print {
+  :root { color-scheme: light }
+  .bar, footer, #graph { display: none }
+  tr, pre { break-inside: avoid }
+  h2, h3 { break-after: avoid }
+  main { width: 100% }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html">Remi <span>开发文档</span></a>
+  <nav aria-label="本页目录"><a href="#source">源码目录</a><a href="#client">客户端分工</a><a href="#example">调用示例</a><a href="#client-checks">交互验收</a></nav>
+</header>
+<main>
+  <h1>系统架构</h1>
+  <p class="intro">桌面宿主管理窗口和权限。业务插件通过 SDK 使用宿主能力，通过公开的服务接口互相协作。</p>
+  <p>涉及多个参与者时，谁有权给谁派活，见<a href="command-topology.html">用拓扑表达指挥权</a>。这个关系与插件之间的调用方向无关。</p>
+  <section id="source">
+    <h2>源码目录与职责</h2>
+    <p>以下路径来自 <a href="../AGENTS.md">Remi 开发规范</a>，表示规划中的源码布局，开发时按需创建。</p>
+    <table>
+      <thead><tr><th>目录</th><th>负责什么</th></tr></thead>
+      <tbody>
+        <tr><th><code>apps/desktop/</code></th><td>启动应用，管理窗口、页面挂载、跨进程通信和权限校验。</td></tr>
+        <tr><th><code>packages/runtime/</code></th><td>通过 Cordis 管理内部 TypeScript 插件的依赖、加载、启停与资源回收。</td></tr>
+        <tr><th><code>packages/sdk/</code></th><td>提供插件注册服务、挂载页面和调用宿主的稳定入口。</td></tr>
+        <tr><th><code>packages/contracts/</code></th><td>定义宿主与插件共享的通信协议和数据校验规则。</td></tr>
+        <tr><th><code>plugins/</code></th><td>按业务服务分组。每组有一个核心插件和零到多个扩展。具体数据归属见<a href="domain-model.html#models">模型职责表</a>。</td></tr>
+        <tr><th><code>tests/</code></th><td>存放跨插件集成测试和桌面端到端测试。单元测试放在被测代码旁。</td></tr>
+        <tr><th><code>docs/</code></th><td>维护开发文档、架构决策和领域模型。<code>scripts/docs.mjs</code> 负责本地目录生成与检查。</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="client">
+    <h2>客户端与插件怎样分工</h2>
+    <p>桌面端选用 Electron 承载 React + TypeScript 界面。渲染进程用 Vite 构建，TanStack Router 管理页面导航。移动端计划采用 React Native + Expo。以下是实现约定。</p>
+    <ul>
+      <li><strong>业务数据。</strong>会话 Core 管理消息和执行记录。Cordis 管理插件依赖与生命周期。页面通过 SDK 按共享契约读写数据，宿主负责权限校验。</li>
+      <li><strong>异步数据。</strong>Effect Atom 负责加载、订阅和缓存会话数据。切换会话后，旧请求的结果仍归原会话。流式输出只更新对应消息。</li>
+      <li><strong>界面状态。</strong>Zustand 按 <code>threadId</code> 保存 Tiptap 草稿、跟随状态和阅读位置。阅读位置记录可见消息的稳定标识及其相对视口顶部的偏移。用同一处状态控制 LegendList 的自动跟随和位置恢复。</li>
+    </ul>
+    <p>桌面编辑器和文件树分别用 <code>@pierre/diffs</code> 与 <code>@pierre/trees</code>，首次打开面板时再加载。交互原型用 <code>ghostty-web</code> 验证了终端显示与输入，桌面端的 Ghostty 集成方式待定。</p>
+  </section>
+  <section id="example">
+    <h2>从一次会话到一次执行</h2>
+    <ol>
+      <li>用户在 Chat 中发出请求。会话插件用 <code>threadId</code> 保存上下文。任务和会话各自可以关联零到多个项目，用户也可以直接开聊。</li>
+      <li>会话插件记录本轮的主 Agent。若下一轮改由其他 Agent 接手，保留原会话并<a href="domain-model.html#handoff">交接必要的上下文</a>。Agent 核心插件调用已注册的适配器，由适配器管理提供方的 <code>providerSessionId</code>。</li>
+      <li>执行时优先使用本次选择的环境，未另选时使用 Agent 已配置的默认环境。会话插件为每次尝试分别记录实际环境和用量，重试仍归同一轮。</li>
+      <li>如果会话关联了任务，任务插件管理关联和验收状态。一次执行成功后，任务仍要按验收条件判断是否完成。</li>
+    </ol>
+    <p class="note">如果需要向飞书发送通知，业务提交后再通过消息服务异步发送。外部平台的连接和消息格式由渠道插件管理。</p>
+  </section>
+  <section id="client-checks">
+    <h2>客户端验收场景</h2>
+    <p>在本地用包含长短回复、代码差异和可折叠步骤的会话，按改动涉及的场景验证。</p>
+    <table>
+      <thead><tr><th>场景</th><th>操作与预期结果</th></tr></thead>
+      <tbody>
+        <tr><th>长列表</th><td>加载一万条消息，跳到中间再追加。记录首条可见消息及其屏幕位置，确认两者稳定、视口有内容，挂载行数与可视区域和缓冲区相符。</td></tr>
+        <tr><th>流式回复</th><td>在底部接收回复，确认能跟随输出。向上翻阅时，新内容只触发提示。点击提示回到底部，后续输出继续跟随。</td></tr>
+        <tr><th>切换会话</th><td>在会话 A 写下带格式的草稿，停在历史消息中间。切到 B，等 A 收到回复后再返回。确认 B 只显示自己的消息，A 恢复草稿和原来的阅读位置。</td></tr>
+        <tr><th>展开详情</th><td>展开和收起执行步骤，检查触发按钮在可滚动范围内保持原位。调整窗口宽度并切换工具面板，确认仍能看到正在阅读的消息。开启系统的「减少动态效果」后复测。</td></tr>
+        <tr><th>工具加载与释放</th><td>冷启动时检查编辑器和终端的加载时机。打开终端后停用插件，确认面板关闭、订阅和监听器释放。重新启用后，一次输入只处理一次。</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <footer><a href="index.html">返回文档首页</a><a href="plugins.html">插件规范 →</a></footer>
+</main>
+</body>
+</html>

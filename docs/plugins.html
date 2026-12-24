@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>插件规范</title>
+  <meta name="description" content="用飞书和 Telegram 说明 Core 的职责、渠道注册、消息发送和资源回收。">
+  <meta name="doc-order" content="30">
+  <meta name="doc-sources" content="plugins/** packages/runtime/** packages/sdk/**">
+  <style data-doc-asset="docs.css">
+:root {
+  color-scheme: light dark;
+  --bg: var(--background, light-dark(#fff, #13171e));
+  --fg: var(--foreground, light-dark(#172334, #ecf2fa));
+  --muted-ink: light-dark(#536178, #b4c0d4);
+  --line: color-mix(in srgb, var(--fg) 16%, transparent);
+  --soft: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --green: light-dark(#08776e, #74dcc6);
+  --blue: light-dark(#234bb4, #a0c2ff);
+  --mono: var(--font-mono, ui-monospace), 'SFMono-Regular', Consolas, monospace;
+  --radius-doc: var(--radius, 10px);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { scroll-padding-block: 1rem }
+body {
+  margin: 0;
+  font: 15px/1.75 var(--font-sans, system-ui), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  color: var(--fg);
+  background-color: var(--bg);
+  overflow-wrap: anywhere;
+}
+.bar, main { width: min(92%, 920px); margin-inline: auto }
+.bar, .brand, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px }
+.bar, footer { justify-content: space-between; font-size: .87rem }
+.bar { padding-block: 22px; border-bottom: 1px solid var(--line) }
+.brand { font: 760 1.12rem/1.4 system-ui, sans-serif; letter-spacing: -.035em; gap: 10px }
+.brand::before {
+  content: ''; width: 17px; height: 17px; display: block; border: 3px solid var(--blue);
+  border-radius: 50% 50% 50% 3px; box-shadow: inset 0 0 0 3px var(--bg); background: var(--green);
+}
+.brand span { font: 500 .85rem/1.2 system-ui, sans-serif; letter-spacing: 0; color: var(--muted-ink) }
+a { color: var(--blue); text-underline-offset: .21em; text-decoration-color: color-mix(in srgb, var(--blue) 42%, transparent) }
+.bar a, footer a, .topic { text-decoration: none }
+.bar a { color: var(--muted-ink) }
+.bar .brand { color: var(--fg) }
+a:hover, .bar a:hover { color: var(--blue); text-decoration: underline }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
+main { padding-block: 34px 26px }
+h1, h2, h3, p, ul, ol, pre { margin: 0 }
+h1, h2, h3 { letter-spacing: -.025em; font-weight: 680; line-height: 1.4; text-wrap: balance }
+h1 { font-size: clamp(1.74rem, 4vw, 2.18rem) }
+h2 { font-size: 1.25rem; margin: 34px 0 10px }
+h3 { font-size: 1.02rem; margin: 23px 0 8px }
+p + p, p + ul, ol, li + li { margin-top: 7px }
+ol + p, ul + p { margin-top: 12px }
+.intro { font-size: 1rem; color: var(--muted-ink); margin: 9px 0 24px; max-width: 48em }
+ol, ul { padding-inline-start: 1.45em }
+li::marker { font-weight: 650; color: var(--green) }
+button, summary { cursor: pointer; touch-action: manipulation }
+button { font: inherit }
+code, pre { font: .9em/1.6 var(--mono); font-variant-ligatures: none; color: var(--blue) }
+pre { white-space: pre-wrap; padding: 16px; border-radius: var(--radius-doc); background: var(--soft); color: var(--fg); margin: 14px 0 }
+pre code { font: inherit; color: inherit }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: .92rem; line-height: 1.65 }
+th, td { text-align: start; vertical-align: top; padding: 11px 10px; border-bottom: 1px solid var(--line) }
+th:first-child { padding-left: 0 }
+tr > :last-child { padding-right: 0 }
+thead th { background: var(--bg); color: var(--muted-ink); font-size: .8rem; font-weight: 550 }
+tbody th { font-weight: 620 }
+strong { font-weight: 640 }
+footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line); color: var(--muted-ink) }
+.note { padding-left: 14px; border-left: 3px solid var(--green); margin-block: 18px }
+.catalog { display: block; margin-block: 24px }
+.catalog h2 { font-size: 1rem; margin: 26px 0 4px }
+.topic {
+  display: grid; grid-template-columns: 27% 1fr 22px; align-items: center; gap: 14px;
+  padding-block: 21px; color: var(--fg); border-bottom: 1px solid var(--line);
+}
+.topic:first-child { border-top: 1px solid var(--line) }
+.topic strong { font-size: 1.08rem }
+.topic::after { content: '→'; font-size: 1.2rem; color: var(--blue) }
+.topic span { color: var(--muted-ink); font-size: .92rem }
+.topic:hover { text-decoration: none }
+.topic:hover strong { text-decoration: underline }
+@media (max-width: 650px) {
+  .bar { padding-block: 15px }
+  nav { gap: 5px 15px; font-size: .82rem }
+  main { padding-block: 22px 14px }
+  body, .intro { font-size: .91rem }
+  .topic { grid-template-columns: 1fr auto; gap: 4px 12px; padding-block: 14px }
+  .topic span { grid-area: 2/1 }
+  .topic::after { grid-area: 1/2/3/3 }
+  table, tbody, tbody :is(th, td) { display: block }
+  thead { position: absolute; left: -10000px; width: 1px; overflow: hidden }
+  tbody tr { display: block; padding-block: 11px; border-bottom: 1px solid var(--line) }
+  tbody :is(th, td) { padding: 1px 0; border: none; font-size: .88rem }
+  tbody th { color: var(--green) }
+  tbody td:last-child { color: var(--muted-ink) }
+}
+@media print {
+  :root { color-scheme: light }
+  .bar, footer, #graph { display: none }
+  tr, pre { break-inside: avoid }
+  h2, h3 { break-after: avoid }
+  main { width: 100% }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html">Remi <span>开发文档</span></a>
+  <nav aria-label="本页目录"><a href="#packages">分组</a><a href="#lifecycle">生命周期</a><a href="#checks">验证</a></nav>
+</header>
+<main>
+  <h1>插件规范</h1>
+  <p class="intro">插件是宿主独立加载的代码包。服务是插件在运行时提供的能力。一个插件可以提供多个服务，也可以只使用其他插件的服务。</p>
+  <section id="packages">
+    <h2>消息服务怎样分组</h2>
+    <p>按<a href="../AGENTS.md">仓库规范</a>，每个业务服务有一个默认加载的 Core。下列目录展示了在同一个业务分组里接入两个渠道的设计。</p>
+    <pre><code>plugins/messaging/
+├── core/          消息核心插件
+├── feishu/        飞书渠道插件
+│   ├── src/ui/
+│   ├── src/server/
+│   ├── src/contracts.ts
+│   └── migrations/
+└── telegram/      Telegram 渠道插件</code></pre>
+    <p>每个插件维护自己的配置、页面、数据和迁移。按需提供页面或后台入口。页面通过 SDK 请求后台，由宿主校验权限。工作区和账号按需隔离服务实例，第三方代码通过独立进程或沙箱隔离。</p>
+  </section>
+  <section id="lifecycle">
+    <h2>从注册到停用</h2>
+    <table>
+      <thead><tr><th>阶段</th><th>由谁处理</th></tr></thead>
+      <tbody>
+        <tr><th>加载</th><td>宿主选择插件。消息 Core 通过 <code>ctx.provide</code> 提供 <code>messaging</code>，同一作用域内只注册一次。</td></tr>
+        <tr><th>注册</th><td>渠道插件通过 <code>inject</code> 声明依赖，按 ID 和能力向 Core 注册适配器。若只有发送功能依赖消息服务，用 <code>ctx.inject()</code> 单独挂载该功能。</td></tr>
+        <tr><th>发送</th><td>任务、会话等业务插件调用消息服务，Core 选取对应适配器，由适配器处理平台鉴权和消息格式。</td></tr>
+        <tr><th>停用</th><td>插件通过 <code>ctx.effect()</code> 或 SDK 等效机制撤销登记，关闭连接、监听器和定时器。</td></tr>
+        <tr><th>恢复</th><td>依赖恢复后重新挂载相关能力。每个渠道在同一作用域内只保留一份有效注册。</td></tr>
+      </tbody>
+    </table>
+    <p class="note">外部通知在业务提交后异步发送。需要可靠补发时，在同一业务事务中记录待投递事件。各订阅者按事件 ID 去重。</p>
+  </section>
+  <section id="checks">
+    <h2>接入新渠道时如何验证</h2>
+    <ul>
+      <li>没有配置任何渠道时，Core 仍能加载，会话和任务可以正常工作。</li>
+      <li>停用一个渠道后，其他渠道仍能工作。被停用的连接、监听器和定时器已释放。</li>
+      <li>重启 Core 后发送一条测试消息，确认每个目标渠道只处理一次。</li>
+    </ul>
+    <p>这些是实现时需要核对的场景。适配器注册和业务模型的归属分别见<a href="architecture.html">系统架构</a>与<a href="domain-model.html">领域模型</a>。</p>
+  </section>
+  <footer><a href="index.html">返回文档首页</a><a href="maintenance.html">文档维护 →</a></footer>
+</main>
+</body>
+</html>

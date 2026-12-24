@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>用拓扑表达指挥权</title>
+  <meta name="description" content="同一组人和 Agent，只换一条直接授权边，看谁能要求开发者返工。">
+  <meta name="doc-order" content="25">
+  <meta name="doc-sources" content="AGENTS.md docs/assets/command-topology.*">
+  <style data-doc-asset="docs.css">
+:root {
+  color-scheme: light dark;
+  --bg: var(--background, light-dark(#fff, #13171e));
+  --fg: var(--foreground, light-dark(#172334, #ecf2fa));
+  --muted-ink: light-dark(#536178, #b4c0d4);
+  --line: color-mix(in srgb, var(--fg) 16%, transparent);
+  --soft: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --green: light-dark(#08776e, #74dcc6);
+  --blue: light-dark(#234bb4, #a0c2ff);
+  --mono: var(--font-mono, ui-monospace), 'SFMono-Regular', Consolas, monospace;
+  --radius-doc: var(--radius, 10px);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { scroll-padding-block: 1rem }
+body {
+  margin: 0;
+  font: 15px/1.75 var(--font-sans, system-ui), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  color: var(--fg);
+  background-color: var(--bg);
+  overflow-wrap: anywhere;
+}
+.bar, main { width: min(92%, 920px); margin-inline: auto }
+.bar, .brand, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px }
+.bar, footer { justify-content: space-between; font-size: .87rem }
+.bar { padding-block: 22px; border-bottom: 1px solid var(--line) }
+.brand { font: 760 1.12rem/1.4 system-ui, sans-serif; letter-spacing: -.035em; gap: 10px }
+.brand::before {
+  content: ''; width: 17px; height: 17px; display: block; border: 3px solid var(--blue);
+  border-radius: 50% 50% 50% 3px; box-shadow: inset 0 0 0 3px var(--bg); background: var(--green);
+}
+.brand span { font: 500 .85rem/1.2 system-ui, sans-serif; letter-spacing: 0; color: var(--muted-ink) }
+a { color: var(--blue); text-underline-offset: .21em; text-decoration-color: color-mix(in srgb, var(--blue) 42%, transparent) }
+.bar a, footer a, .topic { text-decoration: none }
+.bar a { color: var(--muted-ink) }
+.bar .brand { color: var(--fg) }
+a:hover, .bar a:hover { color: var(--blue); text-decoration: underline }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
+main { padding-block: 34px 26px }
+h1, h2, h3, p, ul, ol, pre { margin: 0 }
+h1, h2, h3 { letter-spacing: -.025em; font-weight: 680; line-height: 1.4; text-wrap: balance }
+h1 { font-size: clamp(1.74rem, 4vw, 2.18rem) }
+h2 { font-size: 1.25rem; margin: 34px 0 10px }
+h3 { font-size: 1.02rem; margin: 23px 0 8px }
+p + p, p + ul, ol, li + li { margin-top: 7px }
+ol + p, ul + p { margin-top: 12px }
+.intro { font-size: 1rem; color: var(--muted-ink); margin: 9px 0 24px; max-width: 48em }
+ol, ul { padding-inline-start: 1.45em }
+li::marker { font-weight: 650; color: var(--green) }
+button, summary { cursor: pointer; touch-action: manipulation }
+button { font: inherit }
+code, pre { font: .9em/1.6 var(--mono); font-variant-ligatures: none; color: var(--blue) }
+pre { white-space: pre-wrap; padding: 16px; border-radius: var(--radius-doc); background: var(--soft); color: var(--fg); margin: 14px 0 }
+pre code { font: inherit; color: inherit }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: .92rem; line-height: 1.65 }
+th, td { text-align: start; vertical-align: top; padding: 11px 10px; border-bottom: 1px solid var(--line) }
+th:first-child { padding-left: 0 }
+tr > :last-child { padding-right: 0 }
+thead th { background: var(--bg); color: var(--muted-ink); font-size: .8rem; font-weight: 550 }
+tbody th { font-weight: 620 }
+strong { font-weight: 640 }
+footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line); color: var(--muted-ink) }
+.note { padding-left: 14px; border-left: 3px solid var(--green); margin-block: 18px }
+.catalog { display: block; margin-block: 24px }
+.catalog h2 { font-size: 1rem; margin: 26px 0 4px }
+.topic {
+  display: grid; grid-template-columns: 27% 1fr 22px; align-items: center; gap: 14px;
+  padding-block: 21px; color: var(--fg); border-bottom: 1px solid var(--line);
+}
+.topic:first-child { border-top: 1px solid var(--line) }
+.topic strong { font-size: 1.08rem }
+.topic::after { content: '→'; font-size: 1.2rem; color: var(--blue) }
+.topic span { color: var(--muted-ink); font-size: .92rem }
+.topic:hover { text-decoration: none }
+.topic:hover strong { text-decoration: underline }
+@media (max-width: 650px) {
+  .bar { padding-block: 15px }
+  nav { gap: 5px 15px; font-size: .82rem }
+  main { padding-block: 22px 14px }
+  body, .intro { font-size: .91rem }
+  .topic { grid-template-columns: 1fr auto; gap: 4px 12px; padding-block: 14px }
+  .topic span { grid-area: 2/1 }
+  .topic::after { grid-area: 1/2/3/3 }
+  table, tbody, tbody :is(th, td) { display: block }
+  thead { position: absolute; left: -10000px; width: 1px; overflow: hidden }
+  tbody tr { display: block; padding-block: 11px; border-bottom: 1px solid var(--line) }
+  tbody :is(th, td) { padding: 1px 0; border: none; font-size: .88rem }
+  tbody th { color: var(--green) }
+  tbody td:last-child { color: var(--muted-ink) }
+}
+@media print {
+  :root { color-scheme: light }
+  .bar, footer, #graph { display: none }
+  tr, pre { break-inside: avoid }
+  h2, h3 { break-after: avoid }
+  main { width: 100% }
+}
+</style>
+  <style data-doc-asset="command-topology.css">
+/* Compare the same four nodes at fixed positions; emphasize only the edge into B. */
+.ct-pair {
+  --ct-mark: var(--chart-1, light-dark(#2a78d6, #3987e5));
+  --ct-wire: color-mix(in srgb, var(--fg) 62%, var(--bg));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 13px;
+}
+.ct-example { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-doc) }
+.ct-example figcaption, .ct-queries span { color: var(--muted-ink); font-size: .88rem }
+.ct-example figcaption strong { color: var(--fg); font-size: 1rem }
+.ct-picture { display: block; width: 100%; height: 148px; margin-block: 8px }
+.ct-edge { fill: none; stroke: var(--ct-wire); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.ct-edge-to-b { stroke: var(--ct-mark); stroke-width: 3 }
+.ct-arrow { fill: var(--ct-wire) }
+.ct-arrow-to-b { fill: var(--ct-mark) }
+.ct-node rect { fill: var(--bg); stroke: var(--ct-wire); stroke-width: 1 }
+.ct-node:focus-visible { outline: none }
+.ct-node:focus-visible rect, .ct-node:hover rect { fill: var(--soft); stroke: var(--fg); stroke-width: 2 }
+.ct-node text { fill: var(--fg); font-size: 14px; font-weight: 600 }
+.ct-grants { margin: 9px 0; display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 0; list-style: none }
+.ct-grants li { margin: 0; color: var(--muted-ink); font-size: .85rem; white-space: nowrap }
+.ct-grants [data-to="b"] { font-weight: 650; color: var(--fg) }
+.ct-answer { border-top: 1px solid var(--line); padding-top: 8px; font-size: .94rem }
+.ct-queries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px }
+.ct-queries span { margin-right: 4px }
+.ct-queries button { border: 1px solid var(--line); border-radius: 20px; padding: 4px 13px; min-height: 34px; font-size: .85rem; background: var(--bg); color: var(--fg) }
+.ct-queries button[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--bg) }
+@media (max-width: 650px) { .ct-pair { grid-template-columns: 1fr } .ct-picture { height: 132px } }
+@media (forced-colors: active) {
+  .ct-edge { stroke: CanvasText } .ct-edge-to-b { stroke: Highlight }
+  .ct-arrow { fill: CanvasText } .ct-arrow-to-b { fill: Highlight }
+  .ct-node rect { stroke: CanvasText; fill: Canvas } .ct-node text { fill: CanvasText }
+  .ct-queries button[aria-pressed="true"] { outline: 2px solid Highlight }
+}
+@media print { .ct-queries { display: none } .ct-example { break-inside: avoid } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html">Remi <span>开发文档</span></a>
+  <nav aria-label="本页目录"><a href="#example">两种拓扑</a><a href="#dispatch">派活与回程</a><a href="#cases">验收</a></nav>
+</header>
+<main>
+  <h1>用拓扑表达指挥权</h1>
+  <p class="intro">能发现问题，不等于有权要求别人返工。Remi 把人和 Agent 都视为参与协作的节点（Node），用有向边单独表达谁能给谁下令。这里记录的是设计约定，不是已经运行的调度服务。</p>
+
+  <section id="example">
+    <h2>谁能要求 B 返工？</h2>
+    <p>你只指挥主 Agent。A 做评审，B 做开发。两种组织的节点、目标和工具完全相同：只把指向 B 的边从主 Agent 换到 A。</p>
+    <div class="ct-queries" role="group" aria-label="查询直接指挥权（只读）" hidden>
+      <span>查一条边</span>
+      <button type="button" data-from="a" data-to="b" aria-pressed="true">A → B</button>
+      <button type="button" data-from="main" data-to="b" aria-pressed="false">主 Agent → B</button>
+      <button type="button" data-from="you" data-to="b" aria-pressed="false">你 → B</button>
+      <button type="button" data-from="b" data-to="a" aria-pressed="false">B → A</button>
+    </div>
+    <div class="ct-pair">
+      <figure class="ct-example" data-example="flat" aria-labelledby="flat-title">
+        <figcaption><strong id="flat-title">并列指挥</strong> · 主 Agent 分别带 A 和 B</figcaption>
+        <div class="ct-map"></div>
+        <ul class="ct-grants" aria-label="并列指挥的直接授权边">
+          <li data-from="you" data-to="main">你 → 主 Agent</li>
+          <li data-from="main" data-to="a">主 Agent → A</li>
+          <li data-from="main" data-to="b">主 Agent → B</li>
+        </ul>
+        <p class="ct-answer">没有 A → B：A 可以指出问题，但要由主 Agent 要求 B 返工。</p>
+      </figure>
+      <figure class="ct-example" data-example="chain" aria-labelledby="chain-title">
+        <figcaption><strong id="chain-title">逐级指挥</strong> · 主 Agent 带 A，A 带 B</figcaption>
+        <div class="ct-map"></div>
+        <ul class="ct-grants" aria-label="逐级指挥的直接授权边">
+          <li data-from="you" data-to="main">你 → 主 Agent</li>
+          <li data-from="main" data-to="a">主 Agent → A</li>
+          <li data-from="a" data-to="b">A → B</li>
+        </ul>
+        <p class="ct-answer">有 A → B：A 可以直接要求 B 返工；主 Agent 不能越过 A 直接要求 B 返工。</p>
+      </figure>
+    </div>
+    <p class="note"><strong>箭头只表示直接指挥权。</strong>它不表示消息流、数据依赖或执行顺序。在已有通信权限内，A 可以建议，B 可以汇报；这不会产生反向指挥权。两种示例里，你都只能向主 Agent 改要求，而不必知道它找了谁。</p>
+  </section>
+
+  <section id="dispatch">
+    <h2>拓扑决定谁能派；委派记录谁派了这次活</h2>
+    <ol>
+      <li><strong>派活前，看当前范围内有没有这条直接边。</strong> 每条授权记作 <code>(scope, from, to)</code>。建议先在一个派活入口检查 <code>canCommand(scope, caller, target)</code>：由宿主确定工作范围和调用者，只查两端之间的有效边，不遍历祖先。缺边就不能直接派；有边也不能绕过工作区、具体事项或工具本身的权限。</li>
+      <li><strong>角色来自这次分工。</strong> 同一个 A 可以自己评审，也可以负责交付并委派 B。若宿主明确允许 A 创建临时下级，它可以为当前工作新建节点和自己到它的边；这不等于可以给自己添加通往任意已有节点的边。换一种分工，不需要新增角色类型或固定流程阶段。</li>
+      <li><strong>派出后，保留这次委派的回程。</strong> 记下实际派活者、接活者和工作上下文。提问和结果沿这份记录返回，不从最新拓扑、Issue 归属或 Thread 中猜。上级能在授权内答复，就不必找人；需要产品取舍时才沿实际委派逐级请示。</li>
+    </ol>
+  </section>
+
+  <section id="cases">
+    <h2>怎样验收这项能力</h2>
+    <ul>
+      <li><strong>只换一条边。</strong> 执行器、检查函数和现有工具授权均不变。在其余检查均通过时，A 对 B 的新委派应从不能直派变为可以直派；主 Agent 对 B 的直派则相反。其他工作范围内的授权不变。</li>
+      <li><strong>有路径不等于有权。</strong> 两张图里你都看得到 B，但你对 B 的新指令均不能直派。B 汇报问题也不能据此反向命令 A。</li>
+      <li><strong>改边不改旧账。</strong> 先由主 Agent 派 B 调查，再把 B 的直接指挥者换成 A。B 对旧委派的结果仍交回主 Agent；A 随后派的另一份活才交回 A。改边本身不改派或取消在办工作。</li>
+    </ul>
+  </section>
+  <footer><a href="index.html">返回文档首页</a><a href="architecture.html">系统架构 →</a></footer>
+</main>
+<script data-doc-asset="command-topology.js">
+// Read-only documentation example. The visible grant lists, not the drawing or the
+// query buttons, are the source for both the arrows and the permission answers.
+;(() => {
+  const names = { you: '你', main: '主 Agent', a: 'A', b: 'B' }
+  const positions = { you: [14, 9, '你'], main: [164, 9, '主 Agent'], a: [14, 97, 'A · 评审'], b: [164, 97, 'B · 开发'] }
+  const routes = {
+    'you:main': 'M125 28 H160',
+    'main:a': 'M198 49 V61 Q198 71 188 71 H80 Q69 71 69 82 V93',
+    'main:b': 'M219 49 V93',
+    'a:b': 'M125 116 H160',
+  }
+  function svg(tag, attrs) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
+    for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val)
+    return node
+  }
+  function draw(figure, grants) {
+    const id = figure.dataset.example
+    const plot = svg('svg', { class: 'ct-picture', viewBox: '0 0 288 146', role: 'group', 'aria-labelledby': `${id}-title` })
+    const defs = svg('defs', {})
+    for (const kind of ['regular', 'to-b']) {
+      const arrow = svg('marker', { id: `ct-${id}-${kind}`, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto' })
+      arrow.append(svg('path', { d: 'M0.5 0.5 7.5 4 0.5 7.5Z', class: kind === 'to-b' ? 'ct-arrow-to-b' : 'ct-arrow' }))
+      defs.append(arrow)
+    }
+    plot.append(defs)
+    for (const { from, to } of grants) {
+      const kind = to === 'b' ? 'to-b' : 'regular'
+      plot.append(svg('path', { d: routes[`${from}:${to}`], class: `ct-edge ct-edge-${kind}`, 'marker-end': `url(#ct-${id}-${kind})`, 'aria-hidden': 'true' }))
+    }
+    for (const [node, [x, y, label]] of Object.entries(positions)) {
+      const reports = grants.filter(g => g.from === node).map(g => names[g.to])
+      const description = `${label}：${reports.length ? '可直接指挥 ' + reports.join('、') : '无直接下级'}`
+      const g = svg('g', { class: 'ct-node', transform: `translate(${x} ${y})`, tabindex: 0, role: 'img', 'aria-label': description })
+      const title = svg('title', {})
+      title.textContent = description
+      const text = svg('text', { x: 54, y: 24, 'text-anchor': 'middle' })
+      text.textContent = label
+      g.append(title, svg('rect', { width: 108, height: 38, rx: 9 }), text)
+      plot.append(g)
+    }
+    figure.querySelector('.ct-map').append(plot)
+  }
+
+  const examples = Array.from(document.querySelectorAll('.ct-example'), figure => {
+    const grants = Array.from(figure.querySelectorAll('.ct-grants li'), li => li.dataset)
+    draw(figure, grants)
+    const result = figure.querySelector('.ct-answer')
+    result.setAttribute('aria-live', 'polite')
+    return { grants, result }
+  })
+  const controls = document.querySelector('.ct-queries')
+  const buttons = Array.from(controls.querySelectorAll('button'))
+  function query(button) {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b === button))
+    const { from, to } = button.dataset
+    for (const { grants, result } of examples) {
+      const direct = grants.some(g => g.from === from && g.to === to)
+      const edge = `${names[from]} → ${names[to]}`
+      const action = to === 'b' ? '要求 B 返工' : `向 ${names[to]} 下令`
+      result.textContent = `${direct ? '有' : '没有'} ${edge}：${names[from]} ${direct ? '可以' : '不能'}直接${action}。`
+    }
+  }
+  for (const button of buttons) button.addEventListener('click', () => query(button))
+  query(buttons.find(b => b.getAttribute('aria-pressed') === 'true'))
+  controls.hidden = false
+})()
+</script>
+</body>
+</html>
