@@ -29,20 +29,20 @@ body {
   overflow-wrap: anywhere;
 }
 .bar, main { width: min(92%, 920px); margin-inline: auto }
-.bar, .brand, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px }
+.bar, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px }
 .bar, footer { justify-content: space-between; font-size: .87rem }
 .bar { padding-block: 22px; border-bottom: 1px solid var(--line) }
-.brand { font: 760 1.12rem/1.4 system-ui, sans-serif; letter-spacing: -.035em; gap: 10px }
-.brand::before {
-  content: ''; width: 17px; height: 17px; display: block; border: 3px solid var(--blue);
-  border-radius: 50% 50% 50% 3px; box-shadow: inset 0 0 0 3px var(--bg); background: var(--green);
-}
-.brand span { font: 500 .85rem/1.2 system-ui, sans-serif; letter-spacing: 0; color: var(--muted-ink) }
 a { color: var(--blue); text-underline-offset: .21em; text-decoration-color: color-mix(in srgb, var(--blue) 42%, transparent) }
 .bar a, footer a, .topic { text-decoration: none }
 .bar a { color: var(--muted-ink) }
-.bar .brand { color: var(--fg) }
 a:hover, .bar a:hover { color: var(--blue); text-decoration: underline }
+.bar a.brand {
+  display: inline-flex; align-items: baseline; gap: .3rem; white-space: nowrap;
+  color: var(--muted-foreground, light-dark(#71717a, #a3a3a3)); text-decoration: none;
+  font-weight: 500; letter-spacing: -.025em;
+}
+.brand b, .bar a.brand:hover { color: var(--foreground, light-dark(#18181b, #f5f5f5)) }
+.brand b { font: 750 1rem/1.4 var(--font-sans, 'Inter Variable', Inter, system-ui), sans-serif; letter-spacing: -.04em }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
 main { padding-block: 34px 26px }
 h1, h2, h3, p, ul, ol, pre { margin: 0 }
@@ -107,7 +107,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="index.html">Remi <span>开发文档</span></a>
+  <a class="brand" href="index.html"><b>Remi</b> 开发文档</a>
   <nav aria-label="本页目录"><a href="#placement">存放位置</a><a href="#workflow">判断影响</a><a href="#topics">编辑专题</a><a href="#model">图表</a><a href="#checks">验证</a></nav>
 </header>
 <main>
