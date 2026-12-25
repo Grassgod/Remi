@@ -108,42 +108,69 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 <body>
 <header class="bar">
   <a class="brand" href="index.html">Remi <span>开发文档</span></a>
-  <nav aria-label="本页目录"><a href="#packages">分组</a><a href="#scopes">配置作用域</a><a href="#connections">连接与授权</a><a href="#lifecycle">生命周期</a><a href="#checks">验证</a></nav>
+  <nav aria-label="本页目录"><a href="#packages">分组与加载</a><a href="#scopes">配置作用域</a><a href="#connections">连接与授权</a><a href="#lifecycle">生命周期</a><a href="#checks">验证</a></nav>
 </header>
 <main>
   <h1>插件规范</h1>
-  <p class="intro">插件是宿主独立加载的代码包。服务是插件在运行时提供的能力。一个插件可以提供多个服务，也可以只使用其他插件的服务。</p>
+  <p class="intro">每个宿主进程加载一次所需的插件入口。插件按作用域保存配置，按实际需要创建运行实例。</p>
   <section id="packages">
-    <h2>消息服务怎样分组</h2>
-    <p>按<a href="../AGENTS.md">仓库规范</a>，每个业务服务有一个默认加载的 Core。下列目录展示了在同一个业务分组里接入两个渠道的设计。</p>
+    <h2>消息插件怎样分组和加载</h2>
+    <p>插件是宿主独立加载的代码包，服务是插件在运行时提供的能力。一个插件可以提供多个服务，也可以只使用已有服务。每个业务服务有一个默认加载的 Core，可以接入多个扩展。宿主通过独立进程或沙箱隔离第三方代码。<a href="../AGENTS.md">仓库规范</a></p>
     <pre><code>plugins/messaging/
-├── core/          消息核心插件
-├── feishu/        飞书渠道插件
+├── core/        消息核心插件
+├── feishu/      飞书渠道插件
 │   ├── src/ui/
 │   ├── src/server/
 │   ├── src/contracts.ts
 │   └── migrations/
-└── telegram/      Telegram 渠道插件</code></pre>
-    <p>每个插件维护自己的配置、页面、数据和迁移。按需提供页面或后台入口。页面通过 SDK 请求后台，由宿主校验权限。工作区和账号按需隔离服务实例，第三方代码通过独立进程或沙箱隔离。</p>
+└── telegram/    Telegram 渠道插件</code></pre>
+    <p>同一个插件包可以按需提供页面和后台入口。以飞书为例，桌面端挂载 <code>src/ui/</code> 中的设置页，通过 SDK 访问云端。Remi Server 加载 <code>src/server/</code> 中的 Open Lark 适配器并校验业务权限。两端通过 <code>src/contracts.ts</code> 共享请求、响应和事件定义。关闭设置页只释放页面资源，渠道按云端配置继续工作。</p>
+    <p>插件维护自己的配置、页面和数据。需要升级已有数据时，在 <code>migrations/</code> 中按版本保存迁移脚本。例如，飞书插件给账号绑定表增加订阅标识时，用迁移脚本更新已有的表和记录。</p>
+    <p class="note"><strong>1,000 个账号需要加载几次飞书插件？</strong> 假设 100 个工作区都启用飞书，每个工作区有 10 名成员，每人绑定一个独立账号。每个 Remi Server 进程加载一次飞书插件，向消息 Core 注册一次适配器。数据库保存 100 条启用记录和 1,000 条账号绑定。使用 Open Lark Webhook 时，各订阅可以共用一个 HTTP 入口，Remi 按订阅验签，无需为每个账号维持长连接。</p>
   </section>
   <section id="scopes">
     <h2>配置按生效范围保存</h2>
+    <p>同一个插件可以同时使用多种作用域。每项配置跟随它所描述的对象。</p>
+    <table>
+      <thead><tr><th>作用域</th><th>管理的内容</th><th>示例</th></tr></thead>
+      <tbody>
+        <tr><th>系统（System）</th><td>整个部署提供的插件和默认配置。</td><td>系统提供飞书渠道插件和 T3 执行器适配器。</td></tr>
+        <tr><th>工作区（Workspace）</th><td>团队启用状态、共享连接和使用规则。</td><td>启用飞书，设置话题路由，限定可用的 T3 连接、项目和模型。</td></tr>
+        <tr><th>用户（User）</th><td>个人账号、凭据引用和偏好。</td><td>绑定个人 Open Lark 账号和 Magpie 网关。</td></tr>
+        <tr><th>执行环境（Runtime）</th><td>指定机器或容器上的工具与环境配置。</td><td>记录该环境中 Codex CLI 的路径和版本。</td></tr>
+      </tbody>
+    </table>
     <p>接入<a href="architecture.html#executor">首个执行器 T3 Code Server</a>时，T3 适配器向 Agent Core 注册。工作区限定可用的连接、项目和模型。用户换到另一台机器运行 Codex 时，T3 使用该环境的 CLI 配置。</p>
   </section>
   <section id="connections">
     <h2>谁能使用一个连接</h2>
+    <p><strong>连接（Connection）</strong>是一条持久保存的外部服务或账号配置，包含 <code>connectionId</code>、凭据引用和可用范围。对应的业务插件管理连接记录与运行状态。例如，同一用户可以分别绑定个人和公司的飞书账号，用两个不同的 <code>connectionId</code> 选择收发身份。</p>
+    <ul>
+      <li><strong>个人连接</strong>由用户持有。用户可以逐个授权工作区使用，也可以单独撤销某个工作区的授权。凭据仍由用户管理。</li>
+      <li><strong>团队连接</strong>由所属工作区管理，成员按工作区赋予的权限使用。</li>
+    </ul>
+    <p>业务调用明确指定 <code>connectionId</code>。云端核对当前工作区是否启用插件、连接是否对该工作区可用，以及调用者能否执行本次操作。插件按工作区和连接隔离会话映射、缓存和投递记录。</p>
     <p>调用 T3 前，Remi Server 按工作区、调用者、<code>connectionId</code> 和目标项目校验权限。适配器按连接和执行环境隔离会话映射。云端可访问 T3 时，通过 OAuth 授权的 MCP 接口直连。仅本机可访问时，可由执行机上的 Daemon 桥接。</p>
+    <h3>从飞书收到消息，再回到原话题</h3>
+    <ol>
+      <li>Open Lark 独立管理飞书登录、同步与收发。飞书插件校验 Webhook 签名和时间戳，按已绑定的 Open Lark 实例、账号和订阅确定工作区与连接。无法唯一确定目标时停止分发。</li>
+      <li>插件在该工作区和连接内按投递 ID 去重。同一条消息命中多个订阅时，再按来源消息 ID 去重。消息 Core 按外部会话和话题查找对应的 <code>threadId</code>。</li>
+      <li>云端根据 <code>message.sender.id</code> 识别实际发信人，核对其会话权限。要求 Agent 执行工作时，还要检查当前工作范围内发信人到该 Agent 的<a href="command-topology.html#dispatch">直接授权边</a>。</li>
+      <li>回复以原连接绑定的飞书账号身份发出。每次发送前都要核对原工作区、<code>connectionId</code>、话题和当前发送权限。撤权后停止投递。重试同一条回复时复用 <code>api.replyClientId</code>。<a href="https://github.com/nwverse/open-lark/blob/a46e399e5dcd43921c0e72c72644fd3a30bb8f8f/docs/webhooks.md#L361-L376">Open Lark 回复约定</a></li>
+    </ol>
   </section>
   <section id="lifecycle">
-    <h2>从注册到停用</h2>
+    <h2>从注册到释放实例</h2>
+    <p>Cordis 管理插件依赖、启停和资源回收。业务插件根据连接配置创建所需的客户端实例，只有需要长连接、监听器或定时任务时才保留常驻资源。</p>
     <table>
       <thead><tr><th>阶段</th><th>由谁处理</th></tr></thead>
       <tbody>
-        <tr><th>加载</th><td>宿主选择插件。消息 Core 通过 <code>ctx.provide</code> 提供 <code>messaging</code>，同一作用域内只注册一次。</td></tr>
+        <tr><th>加载</th><td>Remi Server 选择后台插件。消息 Core 通过 <code>ctx.provide</code> 提供 <code>messaging</code>，同一 Cordis 作用域内只注册一次。</td></tr>
         <tr><th>注册</th><td>渠道插件通过 <code>inject</code> 声明依赖，按 ID 和能力向 Core 注册适配器。若只有发送功能依赖消息服务，用 <code>ctx.inject()</code> 单独挂载该功能。</td></tr>
-        <tr><th>发送</th><td>任务、会话等业务插件调用消息服务，Core 选取对应适配器，由适配器处理平台鉴权和消息格式。</td></tr>
-        <tr><th>停用</th><td>插件通过 <code>ctx.effect()</code> 或 SDK 等效机制撤销登记，关闭连接、监听器和定时器。</td></tr>
-        <tr><th>恢复</th><td>依赖恢复后重新挂载相关能力。每个渠道在同一作用域内只保留一份有效注册。</td></tr>
+        <tr><th>调用</th><td>任务、会话等插件调用消息服务。Core 根据连接选择渠道适配器，适配器使用对应账号和凭据，处理平台鉴权与消息格式。</td></tr>
+        <tr><th>工作区停用</th><td>停止该工作区的渠道调用，释放它独占的资源。其他已启用的工作区可继续使用同一适配器。</td></tr>
+        <tr><th>宿主停用插件</th><td>插件通过 <code>ctx.effect()</code> 或 SDK 等效机制撤销登记，关闭自己创建的连接、监听器和定时器。</td></tr>
+        <tr><th>恢复</th><td>依赖恢复后重新挂载相关能力。每个渠道在同一 Cordis 作用域内只保留一份有效注册，按需重建运行实例。</td></tr>
       </tbody>
     </table>
     <p class="note">外部通知在业务提交后异步发送。需要可靠补发时，在同一业务事务中记录待投递事件。各订阅者按事件 ID 去重。</p>
@@ -152,7 +179,10 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <h2>接入新渠道时如何验证</h2>
     <ul>
       <li>没有配置任何渠道时，Core 仍能加载，会话和任务可以正常工作。</li>
-      <li>停用一个渠道后，其他渠道仍能工作。被停用的连接、监听器和定时器已释放。</li>
+      <li>关闭全部桌面窗口后，从飞书重复投递同一条消息。云端只接收一次业务输入。发信人有权使用连接但缺少直接指挥权时，派活请求应被拒绝。</li>
+      <li>用同一工作区的两个账号接收相同外部话题标识的消息。分别打开对应会话，核对消息、回复账号和投递记录各归其连接。</li>
+      <li>在回复等待补发时撤销该工作区的连接授权。核对这条回复的投递记录，确认补发已停止，且没有改用其他账号发送。</li>
+      <li>只在甲工作区停用飞书。甲的调用被拒绝，乙仍能收发。随后在宿主停用飞书插件，确认插件创建的连接、监听器和定时器已释放，其他渠道仍能工作。</li>
       <li>重启 Core 后发送一条测试消息，确认每个目标渠道只处理一次。</li>
     </ul>
     <p>这些是实现时需要核对的场景。适配器注册和业务模型的归属分别见<a href="architecture.html">系统架构</a>与<a href="domain-model.html">领域模型</a>。</p>

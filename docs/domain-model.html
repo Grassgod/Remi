@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>领域模型</title>
-  <meta name="description" content="从会话追踪委派、轮次、执行器和执行环境。">
+  <meta name="description" content="查看用户、工作区与外部连接的关系，从会话追踪委派、轮次、执行器和执行环境。">
   <style data-shared>
 :root {
   color-scheme: light dark;
@@ -180,8 +180,8 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 @media (max-width: 580px) {
   .legend { font-size: 12px; gap: 5px 12px }
   .legend small { margin-left: 0 }
-  .model { font-size: 13px }
-  .model small { font-size: 10.5px }
+  .model { font-size: 13px; padding-inline: 1px }
+  .model small { font-size: 10.5px; letter-spacing: -.03em }
   .model[aria-pressed=true]::after { width: 4px; height: 4px; top: 4px; right: 4px }
   .edge { font-size: 11px; padding-inline: 1px; text-wrap: balance }
   #selection { font-size: .86rem }
@@ -197,7 +197,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 </header>
 <main>
   <h1>领域模型</h1>
-  <p class="intro">会话保存对话历史。每轮记录谁负责，委派记录谁把工作交给了谁。每次执行尝试记录所用的执行器和实际运行环境。自动重试仍属于同一轮。</p>
+  <p class="intro">用户和工作区可以持有外部连接。每轮记录谁负责，委派记录谁把工作交给了谁。每次执行尝试记录所用的执行器和实际运行环境。自动重试仍属于同一轮。</p>
 
   <section id="graph" aria-label="交互式领域模型关系图" hidden>
     <div class="legend">
@@ -218,6 +218,10 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <!-- 每个 tbody 是一组相关模型。图按分组顺序排布，英文标识用于关联。 -->
     <table id="models">
       <thead><tr><th>标识</th><th>名称</th><th>含义</th><th>管理方</th></tr></thead>
+      <tbody aria-label="用户与外部连接">
+        <tr><th>User</th><td>用户</td><td>使用 Remi 的个人，管理个人配置和连接授权。</td><td>待定</td></tr>
+        <tr><th>Connection</th><td>连接</td><td>用 <code>connectionId</code> 标识访问外部服务或账号的配置。每条连接归一名用户或一个工作区所有。</td><td>对接该服务的业务插件，例如 <code>plugins/messaging/feishu/</code>。</td></tr>
+      </tbody>
       <tbody aria-label="工作区与项目">
         <tr><th>Workspace</th><td>工作区</td><td>管理团队、成员和权限。</td><td>待定</td></tr>
         <tr><th>Project</th><td>项目</td><td>属于一个工作区，组织相关任务、会话和代码仓库。</td><td>待定</td></tr>
@@ -238,15 +242,16 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
       <tbody aria-label="工作树、执行器与执行环境">
         <tr><th>Worktree</th><td>工作树</td><td>Git 仓库的一份独立工作目录。</td><td>待定</td></tr>
         <tr><th>Executor</th><td>执行器</td><td>在选定环境中执行工作、管理工具和内部子任务、返回进度与结果的服务。首个执行器为 T3 Code Server。</td><td><code>plugins/agent/core/</code> 通过适配器调用。</td></tr>
-        <tr><th>Runtime</th><td>执行环境</td><td>标识执行所在的本机、远端或容器。</td><td>待定</td></tr>
+        <tr><th>Runtime</th><td>执行环境</td><td>标识 Agent 实际运行的本机、远端或容器。用户可从不同客户端查看同一次执行。</td><td>待定</td></tr>
       </tbody>
     </table>
     <h3>容易混淆的名称</h3>
     <ul>
+      <li><code>Connection</code> 是持久保存的配置。业务插件按需创建和释放<a href="plugins.html#lifecycle">运行实例</a>。<code>Runtime</code> 标识实际执行工作的环境。</li>
       <li>Chat 是聊天界面。Remi 用 <code>threadId</code> 标识会话。接入<a href="architecture.html#executor">T3 执行器</a>时，适配器按工作区、连接和环境关联 T3 的 <code>threadId</code> 和 <code>runId</code>。T3 内的适配器管理 Codex、Claude 等提供方的 <code>providerSessionId</code>。</li>
       <li>例如，开发 Agent 负责排查测试失败，执行器是 T3 Code Server，执行环境是 Linux 服务器。T3 在该环境中调用 Codex 运行测试。</li>
       <li><code>Message</code> 表示对话消息。<code>plugins/messaging/core/</code> 负责外部渠道的注册和消息分发。</li>
-      <li><code>Runtime</code> 记录 Agent 在哪里执行。<code>packages/runtime/</code> 负责 Cordis 插件的加载和生命周期。</li>
+      <li><a href="architecture.html#deployment">云端服务</a>调度执行并保存记录。<code>packages/runtime/</code> 负责 Cordis 插件的加载和生命周期。</li>
     </ul>
   </section>
 
@@ -256,6 +261,9 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <table id="confirmed">
       <thead><tr><th>关系</th><th>数量或条件</th><th>规则</th></tr></thead>
       <tbody>
+        <tr><th>User → Connection</th><td>持有</td><td>用户可持有零到多条个人连接。每条个人连接由一名用户管理，授权工作区使用后仍归该用户所有。</td></tr>
+        <tr><th>User ↔ Workspace</th><td>成员</td><td>用户可以加入多个工作区。每个工作区独立管理成员和权限。使用成员的个人连接需要持有人另行授权。</td></tr>
+        <tr><th>Workspace ↔ Connection</th><td>持有或<wbr>获授权</td><td>工作区可使用零到多条连接。团队连接由一个工作区持有，在该工作区内使用。个人连接可授权给零到多个工作区，逐个撤销。每次调用还要核对<a href="plugins.html#connections">调用者的操作权限</a>。</td></tr>
         <tr><th>Workspace → Project</th><td>一对多</td><td>一个工作区可以有多个项目。每个项目必须且只能属于一个工作区。</td></tr>
         <tr><th>Project ↔ Issue</th><td>可选<wbr>多对多</td><td>一个项目可以包含多个任务。任务可以不关联项目，也可以同时关联多个项目。各项目看到的是同一个任务，编号、进度和验收结果一致。</td></tr>
         <tr><th>Project ↔ Thread</th><td>可选<wbr>多对多</td><td>一个项目可以关联多个会话。会话可以不关联项目，也可以同时关联多个项目。从不同项目打开同一会话时，<code>threadId</code> 和消息历史保持一致。</td></tr>
@@ -316,11 +324,14 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <table>
       <thead><tr><th>场景</th><th>预期结果</th></tr></thead>
       <tbody>
+        <tr><th>把个人 Open Lark 连接授权给甲、乙两个工作区，再撤销甲的授权</th><td>两处使用同一个 <code>connectionId</code>，各自维护会话映射。撤销后甲的调用被拒绝，乙仍可按授权使用。用户仍持有这条连接。</td></tr>
+        <tr><th>同时加入甲、乙的成员在乙选用甲的团队连接</th><td>即使成员在甲有发送权限，云端也会拒绝这次跨工作区调用。</td></tr>
         <tr><th>在一个工作区创建“客户端”和“服务端”两个项目</th><td>两个项目可以属于同一工作区。任一项目都不能同时属于另一个工作区，也不能没有所属工作区。</td></tr>
         <tr><th>先不选项目创建任务和会话，随后分别关联“客户端”和“服务端”</th><td>两个项目共享同一条任务的进度，也能打开同一个会话。任务和会话各自关联项目，无需复制记录。</td></tr>
         <tr><th>直接开聊，随后把会话关联到两个任务</th><td>开聊时可没有任务。关联后两个任务共享同一个会话，各自按验收结果更新状态。每条消息仍只属于这个会话。</td></tr>
         <tr><th>第二轮换 Agent，引用第一轮的扫码超时要求</th><td>会话标识保持不变，两轮各有一位主 Agent。原消息仍只归第一轮，会话级通知可没有轮次。</td></tr>
         <tr><th>Personal Agent 委派开发 Agent，T3 再拆出两个子任务</th><td>Remi 记录一份委派。开发 Agent 有自己的轮次。T3 唤醒父线程汇总后，仍计开发 Agent 的一次尝试。结果回到 Personal Agent 负责的原会话。</td></tr>
+        <tr><th>在飞书发起一轮远端执行，随后在桌面打开该会话</th><td>两处指向同一条 Thread。桌面读取云端记录，已有的 Turn、Attempt 和实际 Runtime 保持一致。</td></tr>
         <tr><th>默认在本机执行，本次指定 Linux 服务器</th><td>本次尝试记录服务器及指定的开发目录。下次未另选环境时仍默认使用本机。更改默认值不改写过去的尝试。</td></tr>
         <tr><th>为同一任务分别开实现会话和测试会话</th><td>两个会话可以关联同一任务。结束其中一轮不会自动完成任务。</td></tr>
         <tr><th>首次执行失败，自动重试两次后成功，用户随后追问</th><td>追问前有 1 个 Turn 和 3 个 Attempt。追问开启第 2 个 Turn。</td></tr>
