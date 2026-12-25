@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>系统架构</title>
-  <meta name="description" content="从桌面和飞书两个入口，了解云端服务、执行环境与模型网关怎样协作。">
+  <meta name="description" content="从桌面或飞书发出请求，看 Remi 如何分发工作，首个执行器 T3 Code Server 如何执行和回传结果。">
   <style data-shared>
 :root {
   color-scheme: light dark;
@@ -148,18 +148,18 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 <body>
 <header class="bar">
   <a class="brand" href="index.html">Remi <span>开发文档</span></a>
-  <nav aria-label="本页目录"><a href="#global">总览</a><a href="#deployment">部署</a><a href="#source">源码目录</a><a href="#client">客户端分工</a><a href="#example">调用示例</a><a href="#client-checks">交互验收</a></nav>
+  <nav aria-label="本页目录"><a href="#global">总览</a><a href="#deployment">部署</a><a href="#executor">T3 执行器</a><a href="#source">源码目录</a><a href="#client">客户端分工</a><a href="#example">调用示例</a><a href="#client-checks">交互验收</a></nav>
 </header>
 <main>
   <h1>系统架构</h1>
-  <p class="intro">桌面端负责展示和交互。Remi Server 常驻云端，管理业务数据、权限和调度。退出桌面后，飞书仍能送来消息，在线的执行环境可以继续工作。</p>
+  <p class="intro">桌面端负责展示和交互。Remi Server 常驻云端，管理消息渠道、Personal Agent 和任务分发。首个执行器选用 T3 Code Server。退出桌面后，飞书仍能送来消息，在线的执行环境可以继续工作。</p>
   <section id="global">
     <h2>全局架构总览</h2>
-    <p>入口统一进入消息边界。Remi Server 负责身份、会话、任务和调度。执行环境负责实际工作，结果通过订阅或发件边界返回。图中实线表示请求、事件和结果流，红色回线表示控制回程或回执，虚线表示持久化记录。</p>
+    <p>Remi 过滤消息、核验权限并分发工作。T3 执行并汇总结果，Remi 将答复交给客户端或原消息渠道。图中蓝线表示请求和事件，红线表示结果和回执，虚线表示持久化记录。</p>
     <figure class="global-architecture-frame" aria-label="Remi 全局架构图">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1510" width="1600" height="990" role="img" aria-labelledby="global-architecture-title global-architecture-desc">
   <title id="global-architecture-title">Remi 全局架构</title>
-  <desc id="global-architecture-desc">从端侧与外部入口进入消息边界，经过 Remi Server 的协调平面派发到执行环境，结果经持久化和发件边界返回。</desc>
+  <desc id="global-architecture-desc">Remi Server 过滤输入，核验直接授权，记录 Personal Agent 发出的委派。T3 Code Server 在选定环境执行并汇总子任务。Remi 保存结果，再通过发件服务回复。</desc>
   <defs>
     <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1.2" fill="#d9ddd7" opacity=".5" />
@@ -174,20 +174,10 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#9a8e7b" />
     </marker>
   <style><![CDATA[
-    :root {
-      color-scheme: light;
-      --paper: #fbfaf6;
-      --ink: #243044;
-      --muted: #687387;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; min-width: 1200px; background: var(--paper); }
-    body {
+    .global-architecture-frame svg {
+      display: block;
       font-family: Inter, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-      color: var(--ink);
     }
-    main { width: 100%; overflow: hidden; }
-    svg { display: block; width: 100%; height: auto; }
     .eyebrow { font-size: 17px; font-weight: 760; letter-spacing: 2.3px; fill: #b35d59; }
     .title { font-size: 42px; font-weight: 780; letter-spacing: -1.5px; fill: #202b3d; }
     .subtitle { font-size: 18px; fill: #687387; }
@@ -198,7 +188,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     .small-title { font-size: 16px; font-weight: 700; fill: #273449; }
     .small-body { font-size: 13px; fill: #707b8d; }
     .tag { font-size: 12px; font-weight: 700; letter-spacing: .5px; fill: #7b8798; }
-    .note { font-size: 13px; fill: #6e798b; }
+    .global-architecture-frame .note { font-size: 13px; fill: #6e798b; }
     .wire-label { font-size: 13px; font-weight: 650; fill: #607188; }
     .scope { stroke-width: 2.4; }
     .card { stroke-width: 1.7; }
@@ -229,7 +219,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 
   <text x="70" y="70" class="eyebrow">SYSTEM ARCHITECTURE · REMI</text>
   <text x="70" y="122" class="title">Remi 全局架构</text>
-  <text x="70" y="157" class="subtitle">入口统一进入消息边界，平台负责会话与任务，执行环境负责实际工作，结果经订阅或发件边界返回</text>
+  <text x="70" y="157" class="subtitle">Remi 负责消息、授权与分发，T3 Code Server 执行并汇总结果，Remi 保存答复后通过订阅或原渠道返回</text>
   <line x1="70" y1="190" x2="2370" y2="190" stroke="#d5d8d3" stroke-width="2" />
 
   <!-- Input -->
@@ -274,9 +264,9 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <text x="474" y="551" class="card-body">保留外部消息标识</text>
 
   <rect x="453" y="600" width="304" height="112" rx="12" class="card in-card" />
-  <text x="474" y="636" class="card-title">去重与路由</text>
+  <text x="474" y="636" class="card-title">过滤、去重与路由</text>
   <text x="474" y="662" class="card-body">按投递 ID 和来源消息 ID 去重</text>
-  <text x="474" y="686" class="card-body">查找或创建对应 Thread</text>
+  <text x="474" y="686" class="card-body">按来源和触发规则筛选，定位 Thread</text>
 
   <rect x="453" y="735" width="304" height="112" rx="12" class="card in-card" />
   <text x="474" y="771" class="card-title">输入状态</text>
@@ -306,16 +296,21 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 
   <rect x="850" y="475" width="238" height="118" rx="12" class="card core-card" />
   <text x="870" y="512" class="card-title">Agent Core</text>
-  <text x="870" y="538" class="card-body">适配器注册与调用</text>
-  <text x="870" y="562" class="card-body">providerSessionId · handoff</text>
+  <text x="870" y="538" class="card-body">注册和调用执行器适配器</text>
+  <text x="870" y="562" class="card-body">T3 适配器关联会话与运行</text>
+
+  <rect x="850" y="615" width="238" height="98" rx="12" class="card core-card" />
+  <text x="870" y="648" class="card-title">Personal Agent</text>
+  <text x="870" y="672" class="card-body">理解请求，按授权委派</text>
+  <text x="870" y="695" class="card-body">接收结果，答复用户</text>
 
   <rect x="1111" y="475" width="499" height="238" rx="14" class="card core-card" />
   <text x="1135" y="518" class="card-title">调度与协同</text>
   <text x="1135" y="550" class="card-body">① 识别当前输入，建立或恢复 Thread</text>
   <text x="1135" y="578" class="card-body">② 校验工作区、连接和直接指挥权</text>
-  <text x="1135" y="606" class="card-body">③ 选择 Agent、Runtime、Worktree / cwd</text>
-  <text x="1135" y="634" class="card-body">④ 派发任务，接收进度，记录 Attempt</text>
-  <text x="1135" y="662" class="card-body">⑤ 交接上下文，汇总结果，交给验收</text>
+  <text x="1135" y="606" class="card-body">③ 记录委派双方、工作范围和返回位置</text>
+  <text x="1135" y="634" class="card-body">④ 选择执行器和环境，跟踪每次 Attempt</text>
+  <text x="1135" y="662" class="card-body">⑤ 沿委派记录返回结果，按任务要求验收</text>
 
   <rect x="850" y="740" width="760" height="104" rx="12" class="card core-card" />
   <text x="875" y="777" class="small-title">会话保持连续</text>
@@ -339,15 +334,15 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <text x="1724" y="545" class="card-body">每次 Attempt 单独记录</text>
 
   <rect x="1703" y="588" width="294" height="106" rx="12" class="card exec-card" />
-  <text x="1724" y="624" class="card-title">Agent 适配器</text>
-  <text x="1724" y="650" class="card-body">Codex / Claude</text>
-  <text x="1724" y="674" class="card-body">统一启动、流式输出和终态</text>
+  <text x="1724" y="624" class="card-title">T3 Code Server</text>
+  <text x="1724" y="650" class="card-body">首个执行器 · 调用 Codex / Claude</text>
+  <text x="1724" y="674" class="card-body">委派子任务、唤醒父线程并汇总</text>
 
   <rect x="1703" y="717" width="294" height="106" rx="12" class="card exec-card" />
   <text x="1724" y="753" class="card-title">工具与模型</text>
   <text x="1724" y="779" class="card-body">终端、编辑器、文件树、MCP</text>
   <text x="1724" y="803" class="card-body">Skills、Magpie 模型网关</text>
-  <text x="1703" y="910" class="note">执行端回报进度和结果，不拥有业务验收权</text>
+  <text x="1703" y="910" class="note">T3 回报进度和证据，Remi 负责业务验收</text>
 
   <!-- Output -->
   <rect x="2060" y="225" width="330" height="735" rx="18" class="scope out-scope" />
@@ -380,15 +375,15 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <path d="M390 565 H425" class="wire" />
   <text x="391" y="544" class="wire-label">输入</text>
   <path d="M785 565 H820" class="wire" />
-  <text x="785" y="544" class="wire-label">规范事件</text>
+  <text x="802" y="544" class="wire-label" text-anchor="middle">规范事件</text>
   <path d="M1640 535 H1675" class="wire" />
-  <text x="1578" y="514" class="wire-label">task.offer</text>
+  <text x="1658" y="514" class="wire-label" text-anchor="middle">MCP</text>
   <path d="M1675 675 H1640" class="wire-back" />
-  <text x="1575" y="696" class="wire-label">进度 / 结果</text>
-  <path d="M2025 535 H2060" class="wire" />
-  <text x="1984" y="514" class="wire-label">待投递结果</text>
-  <path d="M2025 675 H2060" class="wire-back" />
-  <text x="1984" y="696" class="wire-label">回执</text>
+  <text x="1658" y="696" class="wire-label" text-anchor="middle">进度 / 结果</text>
+  <path d="M1540 960 V986 H2120 V960" class="wire" />
+  <text x="1830" y="980" class="wire-label" text-anchor="middle">业务提交后投递</text>
+  <path d="M2170 960 V1016 H1490 V960" class="wire-back" />
+  <text x="1830" y="1010" class="wire-label" text-anchor="middle">投递回执</text>
 
   <!-- Persistence -->
   <rect x="425" y="1030" width="1965" height="246" rx="18" class="scope persist-scope" />
@@ -397,13 +392,13 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 
   <rect x="455" y="1130" width="435" height="112" rx="12" class="card persist-card" />
   <text x="478" y="1166" class="card-title">会话与任务记录</text>
-  <text x="478" y="1192" class="card-body">Thread · Message · Turn · Issue</text>
+  <text x="478" y="1192" class="card-body">Thread · Message · Turn · Delegation · Issue</text>
   <text x="478" y="1216" class="card-body">关联、验收条件和状态历史</text>
 
   <rect x="920" y="1130" width="435" height="112" rx="12" class="card persist-card" />
   <text x="943" y="1166" class="card-title">执行记录</text>
-  <text x="943" y="1192" class="card-body">Attempt · Runtime · Worktree · cwd</text>
-  <text x="943" y="1216" class="card-body">状态、耗时、用量和失败原因</text>
+  <text x="943" y="1192" class="card-body">Attempt · Executor · Runtime · Worktree · cwd</text>
+  <text x="943" y="1216" class="card-body">外部运行标识、状态、耗时、用量和失败原因</text>
 
   <rect x="1385" y="1130" width="435" height="112" rx="12" class="card persist-card" />
   <text x="1408" y="1166" class="card-title">连接与权限</text>
@@ -417,11 +412,9 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 
   <path d="M605 960 V1030" class="wire-persist" />
   <path d="M1230 960 V1030" class="wire-persist" />
-  <path d="M1850 960 V1030" class="wire-persist" />
   <path d="M2225 960 V1030" class="wire-persist" />
   <text x="617" y="1002" class="wire-label">写入</text>
   <text x="1242" y="1002" class="wire-label">记录</text>
-  <text x="1862" y="1002" class="wire-label">执行账本</text>
   <text x="2237" y="1002" class="wire-label">投递账本</text>
 
   <!-- Foundation -->
@@ -452,9 +445,9 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <!-- Legend -->
   <rect x="70" y="1461" width="2300" height="1" fill="#d5d8d3" />
   <circle cx="92" cy="1480" r="5" fill="#7588a0" />
-  <text x="106" y="1485" class="tag">请求 / 事件 / 结果</text>
+  <text x="106" y="1485" class="tag">请求 / 事件</text>
   <circle cx="310" cy="1480" r="5" fill="#b16b70" />
-  <text x="324" y="1485" class="tag">控制回程 / 回执</text>
+  <text x="324" y="1485" class="tag">结果 / 回执</text>
   <circle cx="540" cy="1480" r="5" fill="#9a8e7b" />
   <text x="554" y="1485" class="tag">持久化记录</text>
   <text x="2130" y="1485" class="tag">REMI · ARCHITECTURE OVERVIEW</text>
@@ -465,15 +458,25 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   </section>
   <section id="deployment">
     <h2>一次请求经过哪些服务</h2>
-    <figure class="deployment" aria-label="桌面端和 Open Lark 分别接入 Remi Server。云端向所选执行环境派发工作，环境中的 Agent 按配置访问 Magpie。">
+    <figure class="deployment" aria-label="桌面端和 Open Lark 分别接入 Remi Server。云端向 T3 Code Server 派发工作，执行环境中的编程工具按配置访问 Magpie。">
       <div class="entry"><strong>桌面端</strong><span>提交操作，订阅进度</span></div>
       <div class="entry"><strong>Open Lark</strong><span>按订阅投递，按账号回复</span></div>
-      <div class="cloud"><strong>Remi Server · 云端</strong><span>校验身份和连接授权，管理会话与任务，调度 Agent</span></div>
-      <div class="machine"><strong>执行环境</strong><span>运行 Agent 和工具</span></div>
-      <div><strong>Magpie</strong><span>提供模型网关</span></div>
+      <div class="cloud"><strong>Remi Server · 云端</strong><span>过滤消息，核验授权，管理 Personal Agent 和委派记录</span></div>
+      <div class="machine"><strong>T3 Code Server</strong><span>在所选环境执行，按需委派子任务</span></div>
+      <div><strong>Magpie</strong><span>可选的模型网关</span></div>
     </figure>
     <p>图中的连线表示通信。访问外部服务时，云端按工作区、调用者、<code>connectionId</code> 和请求的操作校验<a href="plugins.html#connections">连接使用权</a>。向 Agent 派活还要检查当前工作范围中的<a href="command-topology.html#dispatch">直接授权边</a>。</p>
     <p>Open Lark 和 Magpie 各自独立部署。云端的<a href="plugins.html#packages">飞书插件</a>对接 Open Lark。使用 Magpie 时，所选执行环境中的 Agent 客户端直接请求网关。桌面端和执行端可以在同一台机器上独立运行。</p>
+  </section>
+  <section id="executor">
+    <h2>为什么先接入 T3 Code Server</h2>
+    <p>T3 能在一个会话里调用 Codex、Claude 等编程工具，还能管理子线程、隔离工作树，并在子任务结束后唤醒父线程汇总结果。Remi 可以沿用自己的任务和权限模型，一次业务委派只跟踪接活方的执行与最终答复。</p>
+    <ul>
+      <li><strong>Remi 分发工作。</strong>Personal Agent 可以直接回答，也可以把工作交给有权指挥的 Agent。Remi 保存<a href="command-topology.html#dispatch">委派双方和返回位置</a>，管理工作范围、消息可见性与任务验收。</li>
+      <li><strong>T3 执行工作。</strong>Agent Core 通过适配器调用 T3 对外的 MCP 会话接口。T3 内部的 Agent 在授权范围内使用 <code>delegate_task</code> 或提供方原生的子 Agent 完成临时分工。跨 Remi 节点的委派仍由 Remi 校验。</li>
+      <li><strong>Remi 取回结果。</strong>适配器等到子任务和后台工作结束，按最终运行标识读取答复。提问沿原委派返回，工具权限审批由有权人在 T3 处理。断线后按已记录的执行标识恢复进度。</li>
+    </ul>
+    <p><a href="https://github.com/pingdotgg/t3code/blob/75d6e3a06e2d2035a5d5ea665cd58f85ec1ee40b/docs/user/outside-agents.md#L28-L43">T3 外部接口</a> · <a href="https://github.com/pingdotgg/t3code/blob/75d6e3a06e2d2035a5d5ea665cd58f85ec1ee40b/docs/user/subagents.md#L3-L20">子 Agent 与委派</a> · <a href="https://github.com/pingdotgg/t3code/blob/75d6e3a06e2d2035a5d5ea665cd58f85ec1ee40b/packages/contracts/src/orchestratorMcp.ts#L717-L765">最终运行与等待条件</a></p>
   </section>
   <section id="source">
     <h2>源码目录与职责</h2>
@@ -504,12 +507,12 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <p>桌面编辑器和文件树分别用 <code>@pierre/diffs</code> 与 <code>@pierre/trees</code>，首次打开面板时再加载。交互原型用 <code>ghostty-web</code> 验证了终端显示与输入，桌面端的 Ghostty 集成方式待定。</p>
   </section>
   <section id="example">
-    <h2>从一次会话到一次执行</h2>
+    <h2>用户请 Personal Agent 排查测试失败</h2>
     <ol>
-      <li>用户从 Chat 发出请求，或通过已接入的飞书会话发来消息。云端确认身份和权限后，由会话插件用 <code>threadId</code> 保存上下文。任务和会话各自可以关联零到多个项目，用户也可以直接开聊。</li>
-      <li>会话插件记录本轮的主 Agent。若下一轮改由其他 Agent 接手，保留原会话并<a href="domain-model.html#handoff">交接必要的上下文</a>。Agent 核心插件调用已注册的适配器，由适配器管理提供方的 <code>providerSessionId</code>。</li>
-      <li>云端优先使用本次选择的环境，未另选时使用 Agent 已配置的默认环境。执行端在该环境中操作文件、Git 和终端，向云端回报进度。会话插件为每次尝试分别记录实际环境和用量，重试仍归同一轮。</li>
-      <li>如果会话关联了任务，任务插件管理关联和验收状态。一次执行成功后，任务仍要按验收条件判断是否完成。</li>
+      <li>用户从 Chat 或飞书发来消息。云端识别发信人，过滤重复输入并核对授权。Thread Core 按 <code>threadId</code> 保存上下文，本轮由 Personal Agent 负责。用户也可以在没有关联任务的会话里直接开聊。</li>
+      <li>Personal Agent 请开发 Agent 排查问题。云端核对两者之间的直接授权和项目访问权，记录委派，在开发 Agent 的会话中开启一轮。原会话的主 Agent 继续负责答复用户。下一轮更换主 Agent 时再<a href="domain-model.html#handoff">交接上下文</a>。</li>
+      <li>本次指定的环境优先，未指定时使用开发 Agent 的默认环境。T3 在该环境操作文件、Git 和终端，安排子 Agent 查日志和复现测试。Thread Core 记录本次尝试的执行器、实际环境和用量。</li>
+      <li>T3 汇总失败原因与测试证据后，Remi 将结果交回 Personal Agent。若本次执行失败后自动重试，新的尝试仍归开发 Agent 的同一轮。有关联任务时，Issue Core 按验收条件更新状态。</li>
     </ol>
     <p class="note">云端提交结果后，在线客户端收到更新。向飞书回复时，消息服务沿用原工作区、连接和话题，核对当前发送权限后异步交给 Open Lark。</p>
   </section>

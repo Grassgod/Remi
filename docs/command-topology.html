@@ -189,12 +189,13 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   </section>
 
   <section id="dispatch">
-    <h2>拓扑决定谁能派；委派记录谁派了这次活</h2>
+    <h2>指挥权与委派记录</h2>
     <ol>
-      <li><strong>派活前，看当前范围内有没有这条直接边。</strong> 每条授权记作 <code>(scope, from, to)</code>。建议先在一个派活入口检查 <code>canCommand(scope, caller, target)</code>：由宿主确定工作范围和调用者，只查两端之间的有效边，不遍历祖先。缺边就不能直接派；有边也不能绕过工作区、具体事项或工具本身的权限。</li>
-      <li><strong>角色来自这次分工。</strong> 同一个 A 可以自己评审，也可以负责交付并委派 B。若宿主明确允许 A 创建临时下级，它可以为当前工作新建节点和自己到它的边；这不等于可以给自己添加通往任意已有节点的边。换一种分工，不需要新增角色类型或固定流程阶段。</li>
-      <li><strong>派出后，保留这次委派的回程。</strong> 记下实际派活者、接活者和工作上下文。提问和结果沿这份记录返回，不从最新拓扑、Issue 归属或 Thread 中猜。上级能在授权内答复，就不必找人；需要产品取舍时才沿实际委派逐级请示。</li>
+      <li><strong>派活前检查直接授权边。</strong>每条授权记作 <code>(scope, from, to)</code>。宿主根据已认证的调用确定工作范围与调用者。<code>canCommand(scope, caller, target)</code> 只查两端之间的有效边。通过后还要检查工作区、具体事项、连接和工具权限。</li>
+      <li><strong>角色来自这次分工。</strong>同一个 A 可以自己评审，也可以负责交付并委派 B。若宿主明确允许 A 创建临时下级，它可以为当前工作新建节点和自己到它的边。指挥其他已有节点仍需单独授权。不同分工共用同一套指挥权检查。</li>
+      <li><strong>按委派记录返回。</strong>Remi 在派出工作前保存一条 <a href="domain-model.html#models">Delegation</a>，记录实际派活者、接活者、工作范围和返回位置。提问和结果按原记录返回，接收方的可见权限按当前授权核验。上级可以在权限内答复，需要产品取舍时沿实际委派逐级请示。</li>
     </ol>
+    <p class="note">例如，用户指挥 Personal Agent，Personal Agent 再委派开发 Agent。Remi 分别核验这两条边。开发 Agent 在<a href="architecture.html#executor">T3 执行器</a>内临时拆出查日志和复现测试两项工作。子线程只参与这次执行。要指挥另一名 Remi Agent，调用者须有可核验的 Remi 身份和对应的直接授权边。</p>
   </section>
 
   <section id="cases">
@@ -203,6 +204,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
       <li><strong>只换一条边。</strong> 执行器、检查函数和现有工具授权均不变。在其余检查均通过时，A 对 B 的新委派应从不能直派变为可以直派；主 Agent 对 B 的直派则相反。其他工作范围内的授权不变。</li>
       <li><strong>有路径不等于有权。</strong> 两张图里你都看得到 B，但你对 B 的新指令均不能直派。B 汇报问题也不能据此反向命令 A。</li>
       <li><strong>改边不改旧账。</strong> 先由主 Agent 派 B 调查，再把 B 的直接指挥者换成 A。B 对旧委派的结果仍交回主 Agent；A 随后派的另一份活才交回 A。改边本身不改派或取消在办工作。</li>
+      <li><strong>执行器内部委派。</strong>让 T3 子线程请求调度另一名 Remi Agent。缺少可核验的调用身份或直接授权时，Remi 拒绝新委派。原有子任务仍可向 T3 父线程汇报。</li>
     </ul>
   </section>
   <footer><a href="index.html">返回文档首页</a><a href="architecture.html">系统架构 →</a></footer>

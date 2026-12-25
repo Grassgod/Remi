@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>插件规范</title>
-  <meta name="description" content="用飞书和 Telegram 说明 Core 的职责、渠道注册、消息发送和资源回收。">
+  <meta name="description" content="以飞书和 T3 为例，说明插件如何加载、配置归谁、谁能使用连接，以及何时创建和释放实例。">
   <style data-shared>
 :root {
   color-scheme: light dark;
@@ -108,7 +108,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 <body>
 <header class="bar">
   <a class="brand" href="index.html">Remi <span>开发文档</span></a>
-  <nav aria-label="本页目录"><a href="#packages">分组</a><a href="#lifecycle">生命周期</a><a href="#checks">验证</a></nav>
+  <nav aria-label="本页目录"><a href="#packages">分组</a><a href="#scopes">配置作用域</a><a href="#connections">连接与授权</a><a href="#lifecycle">生命周期</a><a href="#checks">验证</a></nav>
 </header>
 <main>
   <h1>插件规范</h1>
@@ -125,6 +125,14 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 │   └── migrations/
 └── telegram/      Telegram 渠道插件</code></pre>
     <p>每个插件维护自己的配置、页面、数据和迁移。按需提供页面或后台入口。页面通过 SDK 请求后台，由宿主校验权限。工作区和账号按需隔离服务实例，第三方代码通过独立进程或沙箱隔离。</p>
+  </section>
+  <section id="scopes">
+    <h2>配置按生效范围保存</h2>
+    <p>接入<a href="architecture.html#executor">首个执行器 T3 Code Server</a>时，T3 适配器向 Agent Core 注册。工作区限定可用的连接、项目和模型。用户换到另一台机器运行 Codex 时，T3 使用该环境的 CLI 配置。</p>
+  </section>
+  <section id="connections">
+    <h2>谁能使用一个连接</h2>
+    <p>调用 T3 前，Remi Server 按工作区、调用者、<code>connectionId</code> 和目标项目校验权限。适配器按连接和执行环境隔离会话映射。云端可访问 T3 时，通过 OAuth 授权的 MCP 接口直连。仅本机可访问时，可由执行机上的 Daemon 桥接。</p>
   </section>
   <section id="lifecycle">
     <h2>从注册到停用</h2>

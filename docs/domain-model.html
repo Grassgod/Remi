@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>领域模型</title>
-  <meta name="description" content="从会话追踪一次执行，查看任务、轮次、重试、运行位置和负责的插件。">
+  <meta name="description" content="从会话追踪委派、轮次、执行器和执行环境。">
   <style data-shared>
 :root {
   color-scheme: light dark;
@@ -197,7 +197,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 </header>
 <main>
   <h1>领域模型</h1>
-  <p class="intro">会话保存历史，每轮记录谁负责，每次执行尝试记录在哪里运行。换 Agent 可以接着聊，自动重试仍属于同一轮。</p>
+  <p class="intro">会话保存对话历史。每轮记录谁负责，委派记录谁把工作交给了谁。每次执行尝试记录所用的执行器和实际运行环境。自动重试仍属于同一轮。</p>
 
   <section id="graph" aria-label="交互式领域模型关系图" hidden>
     <div class="legend">
@@ -225,23 +225,26 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
       <tbody aria-label="任务与协作">
         <tr><th>Issue</th><td>任务</td><td>跟踪目标、负责人、状态和验收条件。</td><td><code>plugins/issue/core/</code></td></tr>
         <tr><th>Thread</th><td>会话</td><td>保存对话历史和工作上下文。</td><td><code>plugins/thread/core/</code></td></tr>
-        <tr><th>Agent</th><td>智能体</td><td>负责执行工作，可以设置默认执行环境。</td><td>记录归属待定。<code>plugins/agent/core/</code> 负责注册和调用适配器。</td></tr>
+        <tr><th>Delegation</th><td>委派</td><td>记录一次派活的工作范围、实际派活者、接活者、目标、状态和返回位置。可独立于 Issue 存在。</td><td>待定</td></tr>
       </tbody>
-      <tbody aria-label="消息与轮次">
+      <tbody aria-label="消息、轮次与智能体">
         <tr><th>Message</th><td>消息</td><td>保存对话中的一条消息，只属于一个会话。</td><td><code>plugins/thread/core/</code></td></tr>
         <tr><th>Turn</th><td>轮次</td><td>处理一组输入的过程，记录本轮的主 Agent。</td><td><code>plugins/thread/core/</code></td></tr>
+        <tr><th>Agent</th><td>智能体</td><td>负责执行工作，可以设置默认执行环境。</td><td>记录归属待定。<code>plugins/agent/core/</code> 负责注册和调用适配器。</td></tr>
       </tbody>
       <tbody aria-label="实际执行">
         <tr><th>Attempt</th><td>执行尝试</td><td>记录一轮中的一次实际执行。</td><td><code>plugins/thread/core/</code></td></tr>
       </tbody>
-      <tbody aria-label="工作树与执行环境">
+      <tbody aria-label="工作树、执行器与执行环境">
         <tr><th>Worktree</th><td>工作树</td><td>Git 仓库的一份独立工作目录。</td><td>待定</td></tr>
+        <tr><th>Executor</th><td>执行器</td><td>在选定环境中执行工作、管理工具和内部子任务、返回进度与结果的服务。首个执行器为 T3 Code Server。</td><td><code>plugins/agent/core/</code> 通过适配器调用。</td></tr>
         <tr><th>Runtime</th><td>执行环境</td><td>标识执行所在的本机、远端或容器。</td><td>待定</td></tr>
       </tbody>
     </table>
     <h3>容易混淆的名称</h3>
     <ul>
-      <li>Chat 是聊天界面。Remi 用 <code>threadId</code> 标识会话，提供方的 <code>providerSessionId</code> 由 Agent 适配器管理。</li>
+      <li>Chat 是聊天界面。Remi 用 <code>threadId</code> 标识会话。接入<a href="architecture.html#executor">T3 执行器</a>时，适配器按工作区、连接和环境关联 T3 的 <code>threadId</code> 和 <code>runId</code>。T3 内的适配器管理 Codex、Claude 等提供方的 <code>providerSessionId</code>。</li>
+      <li>例如，开发 Agent 负责排查测试失败，执行器是 T3 Code Server，执行环境是 Linux 服务器。T3 在该环境中调用 Codex 运行测试。</li>
       <li><code>Message</code> 表示对话消息。<code>plugins/messaging/core/</code> 负责外部渠道的注册和消息分发。</li>
       <li><code>Runtime</code> 记录 Agent 在哪里执行。<code>packages/runtime/</code> 负责 Cordis 插件的加载和生命周期。</li>
     </ul>
@@ -261,7 +264,10 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
         <tr><th>Thread → Turn</th><td>一对多</td><td>一个会话可以有多轮。中途插话和工具调用计入当前轮，结束后再追问会开启新一轮。</td></tr>
         <tr><th>Turn → Message</th><td>可选<wbr>一对多</td><td>一轮可以包含多条输入、插话和回复。每条消息最多归属同一会话中的一轮。后续引用不改变原消息的归属。与执行无关的会话通知可以不归任何轮次。</td></tr>
         <tr><th>Thread ↔ Agent</th><td>轮间<wbr>切换</td><td>同一会话可由多个 Agent 先后接手。每轮由一个主 Agent 负责。切换在轮次之间发生，保留会话历史和历次负责人。参与过会话的 Agent 可从各轮记录得出。</td></tr>
+        <tr><th>Thread → Delegation</th><td>可多次<wbr>委派</td><td>同一会话的主 Agent 在一轮中可以发起零到多次委派。每次记录来源会话与轮次，派出后关联接活方的会话与轮次。提问和结果沿原记录返回。</td></tr>
+        <tr><th>Delegation → Agent</th><td>一个<wbr>接活者</td><td>每次委派指定一个接活的 Agent。派活前校验实际派活者到接活者的<a href="command-topology.html#dispatch">直接授权边</a>。委派期间，原会话仍由发起方负责。</td></tr>
         <tr><th>Turn → Attempt</th><td>一对多</td><td>首次执行和每次自动重试各记一次尝试，都归属同一轮。分别记录状态、耗时、用量和失败原因。</td></tr>
+        <tr><th>Attempt → Executor</th><td>使用一个</td><td>每次尝试记录实际调用的执行器及外部运行标识。T3 的临时子任务和父线程被唤醒后的汇总都归这次尝试。确认失败并重新执行才另记重试。</td></tr>
         <tr><th>Agent → Runtime</th><td>可设<wbr>默认</td><td>同一个 Agent 可在不同环境执行，可以设置一个默认环境。执行前可另选本次环境，临时选择不修改默认值。实际使用的环境记录在每次 Attempt 上。</td></tr>
         <tr><th>Attempt → Runtime</th><td>使用一个</td><td>每次尝试记录实际使用的执行环境。指定开发目录时，在这次尝试上记录该环境中的起始路径 <code>cwd</code>。</td></tr>
         <tr><th>Attempt → Worktree</th><td>可选</td><td>使用 Git 工作树时记录对应的工作树。<code>cwd</code> 可以指向工作树根目录或其子目录，也可以是普通目录。</td></tr>
@@ -271,6 +277,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 
   <section id="handoff">
     <h2>在原会话里交接工作</h2>
+    <p>委派时，本轮主 Agent 把一部分工作交给其他 Agent，自己接收结果。交接时，新的主 Agent 从下一轮起接手原会话。</p>
     <p>例如第一轮由使用 Codex 的开发 Agent 写微信登录，第二轮由使用 Claude 的评审 Agent 检查，第三轮再交给开发 Agent 修复。三轮共用同一个 Remi 会话，分别记录各自的主 Agent。</p>
     <p>交接（Handoff）时，把接手者需要的目标、约束、进展和未完成事项传过去。Remi 保留原始消息，适配器分别管理提供方自己的会话。交接不会改变<a href="command-topology.html">指挥权</a>。换机器还要核对代码版本、目录和权限。</p>
     <details>
@@ -313,6 +320,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
         <tr><th>先不选项目创建任务和会话，随后分别关联“客户端”和“服务端”</th><td>两个项目共享同一条任务的进度，也能打开同一个会话。任务和会话各自关联项目，无需复制记录。</td></tr>
         <tr><th>直接开聊，随后把会话关联到两个任务</th><td>开聊时可没有任务。关联后两个任务共享同一个会话，各自按验收结果更新状态。每条消息仍只属于这个会话。</td></tr>
         <tr><th>第二轮换 Agent，引用第一轮的扫码超时要求</th><td>会话标识保持不变，两轮各有一位主 Agent。原消息仍只归第一轮，会话级通知可没有轮次。</td></tr>
+        <tr><th>Personal Agent 委派开发 Agent，T3 再拆出两个子任务</th><td>Remi 记录一份委派。开发 Agent 有自己的轮次。T3 唤醒父线程汇总后，仍计开发 Agent 的一次尝试。结果回到 Personal Agent 负责的原会话。</td></tr>
         <tr><th>默认在本机执行，本次指定 Linux 服务器</th><td>本次尝试记录服务器及指定的开发目录。下次未另选环境时仍默认使用本机。更改默认值不改写过去的尝试。</td></tr>
         <tr><th>为同一任务分别开实现会话和测试会话</th><td>两个会话可以关联同一任务。结束其中一轮不会自动完成任务。</td></tr>
         <tr><th>首次执行失败，自动重试两次后成功，用户随后追问</th><td>追问前有 1 个 Turn 和 3 个 Attempt。追问开启第 2 个 Turn。</td></tr>
