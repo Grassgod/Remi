@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>系统架构</title>
-  <meta name="description" content="了解桌面宿主、Cordis 插件和界面状态的分工，核对会话交互与性能。">
+  <meta name="description" content="从桌面和飞书两个入口，了解云端服务、执行环境与模型网关怎样协作。">
   <style data-shared>
 :root {
   color-scheme: light dark;
@@ -104,24 +104,386 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   main { width: 100% }
 }
 </style>
+<style>
+.deployment { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 14px 0 }
+.deployment div { position: relative; padding: 12px 6px; text-align: center; background: var(--soft); border-radius: var(--radius-doc) }
+.deployment span { display: block; color: var(--muted-ink); font-size: .9em }
+.deployment .cloud { grid-column: 1 / -1; border: 1px solid var(--green); background: color-mix(in srgb, var(--green) 6%, transparent) }
+.deployment .cloud strong { color: var(--green) }
+.deployment .entry::after, .deployment .machine::before, .deployment .machine::after {
+  content: '↕'; position: absolute; left: 50%; transform: translateX(-50%); color: var(--blue); font-size: 20px; line-height: 32px;
+}
+.deployment .entry::after { top: 100% }
+.deployment .machine::before { bottom: 100% }
+.deployment .machine::after { content: '↔'; left: calc(100% + 16px); top: calc(50% - 16px) }
+</style>
+<style>
+.global-architecture-frame {
+  margin: 14px 0 18px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-doc);
+  background: var(--bg);
+  overscroll-behavior-inline: contain;
+}
+.global-architecture-frame svg {
+  width: 1600px;
+  max-width: none;
+  height: auto;
+}
+.architecture-note {
+  color: var(--muted-ink);
+  font-size: .92rem;
+}
+@media (max-width: 650px) {
+  .global-architecture-frame { margin-inline: -4%; border-inline: 0; border-radius: 0; }
+  .global-architecture-frame svg { width: 1400px; }
+}
+@media print {
+  .global-architecture-frame { overflow: visible; border: 0; }
+  .global-architecture-frame svg { width: 100%; }
+}
+</style>
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="index.html">Remi <span>开发文档</span></a>
-  <nav aria-label="本页目录"><a href="#source">源码目录</a><a href="#client">客户端分工</a><a href="#example">调用示例</a><a href="#client-checks">交互验收</a></nav>
+  <nav aria-label="本页目录"><a href="#global">总览</a><a href="#deployment">部署</a><a href="#source">源码目录</a><a href="#client">客户端分工</a><a href="#example">调用示例</a><a href="#client-checks">交互验收</a></nav>
 </header>
 <main>
   <h1>系统架构</h1>
-  <p class="intro">桌面宿主管理窗口和权限。业务插件通过 SDK 使用宿主能力，通过公开的服务接口互相协作。</p>
-  <p>涉及多个参与者时，谁有权给谁派活，见<a href="command-topology.html">用拓扑表达指挥权</a>。这个关系与插件之间的调用方向无关。</p>
+  <p class="intro">桌面端负责展示和交互。Remi Server 常驻云端，管理业务数据、权限和调度。退出桌面后，飞书仍能送来消息，在线的执行环境可以继续工作。</p>
+  <section id="global">
+    <h2>全局架构总览</h2>
+    <p>入口统一进入消息边界。Remi Server 负责身份、会话、任务和调度。执行环境负责实际工作，结果通过订阅或发件边界返回。图中实线表示请求、事件和结果流，红色回线表示控制回程或回执，虚线表示持久化记录。</p>
+    <figure class="global-architecture-frame" aria-label="Remi 全局架构图">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1510" width="1600" height="990" role="img" aria-labelledby="global-architecture-title global-architecture-desc">
+  <title id="global-architecture-title">Remi 全局架构</title>
+  <desc id="global-architecture-desc">从端侧与外部入口进入消息边界，经过 Remi Server 的协调平面派发到执行环境，结果经持久化和发件边界返回。</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#d9ddd7" opacity=".5" />
+    </pattern>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7588a0" />
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b16b70" />
+    </marker>
+    <marker id="arrow-brown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9a8e7b" />
+    </marker>
+  <style><![CDATA[
+    :root {
+      color-scheme: light;
+      --paper: #fbfaf6;
+      --ink: #243044;
+      --muted: #687387;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 1200px; background: var(--paper); }
+    body {
+      font-family: Inter, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+    }
+    main { width: 100%; overflow: hidden; }
+    svg { display: block; width: 100%; height: auto; }
+    .eyebrow { font-size: 17px; font-weight: 760; letter-spacing: 2.3px; fill: #b35d59; }
+    .title { font-size: 42px; font-weight: 780; letter-spacing: -1.5px; fill: #202b3d; }
+    .subtitle { font-size: 18px; fill: #687387; }
+    .scope-title { font-size: 23px; font-weight: 740; fill: #273449; }
+    .scope-sub { font-size: 14px; fill: #6e798d; }
+    .card-title { font-size: 19px; font-weight: 720; fill: #273449; }
+    .card-body { font-size: 14px; fill: #6b7586; }
+    .small-title { font-size: 16px; font-weight: 700; fill: #273449; }
+    .small-body { font-size: 13px; fill: #707b8d; }
+    .tag { font-size: 12px; font-weight: 700; letter-spacing: .5px; fill: #7b8798; }
+    .note { font-size: 13px; fill: #6e798b; }
+    .wire-label { font-size: 13px; font-weight: 650; fill: #607188; }
+    .scope { stroke-width: 2.4; }
+    .card { stroke-width: 1.7; }
+    .soft { fill: #fffefb; }
+    .in-scope { fill: #f7f7f2; stroke: #c8c4b8; }
+    .in-card { fill: #fffefb; stroke: #b8c4d2; }
+    .core-scope { fill: #fff5f3; stroke: #d18d87; }
+    .core-card { fill: #fffdfb; stroke: #d6a4a0; }
+    .exec-scope { fill: #f4f4ff; stroke: #8987c9; }
+    .exec-card { fill: #fffefe; stroke: #aaa8df; }
+    .out-scope { fill: #f3fbfa; stroke: #72b3aa; }
+    .out-card { fill: #fffefe; stroke: #a8cfca; }
+    .persist-scope { fill: #f7f4ed; stroke: #cbbca5; }
+    .persist-card { fill: #fffdf8; stroke: #d7cbb9; }
+    .foundation { fill: #f0f1ee; stroke: #c5c9c0; }
+    .foundation-card { fill: #fbfcf9; stroke: #c9cec6; }
+    .wire { fill: none; stroke: #7588a0; stroke-width: 2.4; marker-end: url(#arrow-blue); }
+    .wire-back { fill: none; stroke: #b16b70; stroke-width: 2.4; marker-end: url(#arrow-red); }
+    .wire-persist { fill: none; stroke: #9a8e7b; stroke-width: 2; stroke-dasharray: 8 8; marker-end: url(#arrow-brown); }
+    .wire-foundation { fill: none; stroke: #9ca69b; stroke-width: 1.8; stroke-dasharray: 5 7; }
+    .pill { fill: #eef1f5; stroke: #d9dee5; }
+    .pill-text { font-size: 12px; font-weight: 650; fill: #667386; }
+  ]]></style>
+  </defs>
+
+  <rect width="2440" height="1510" fill="#fbfaf6" />
+  <rect x="30" y="30" width="2380" height="1450" rx="18" fill="url(#dots)" opacity=".54" />
+
+  <text x="70" y="70" class="eyebrow">SYSTEM ARCHITECTURE · REMI</text>
+  <text x="70" y="122" class="title">Remi 全局架构</text>
+  <text x="70" y="157" class="subtitle">入口统一进入消息边界，平台负责会话与任务，执行环境负责实际工作，结果经订阅或发件边界返回</text>
+  <line x1="70" y1="190" x2="2370" y2="190" stroke="#d5d8d3" stroke-width="2" />
+
+  <!-- Input -->
+  <rect x="50" y="225" width="340" height="735" rx="18" class="scope in-scope" />
+  <text x="78" y="267" class="scope-title">端侧 · 输入</text>
+  <text x="78" y="293" class="scope-sub">提交操作，订阅进度，发起外部事件</text>
+
+  <rect x="78" y="330" width="284" height="120" rx="12" class="card in-card" />
+  <text x="99" y="367" class="card-title">桌面端</text>
+  <text x="99" y="393" class="card-body">Electron + React</text>
+  <text x="99" y="417" class="card-body">Chat、任务面板、工具面板</text>
+
+  <rect x="78" y="475" width="284" height="120" rx="12" class="card in-card" />
+  <text x="99" y="512" class="card-title">移动端 / Web</text>
+  <text x="99" y="538" class="card-body">按计划接入同一套会话服务</text>
+  <text x="99" y="562" class="card-body">读取快照，提交操作</text>
+
+  <rect x="78" y="620" width="284" height="120" rx="12" class="card in-card" />
+  <text x="99" y="657" class="card-title">IM 渠道</text>
+  <text x="99" y="683" class="card-body">飞书 / Telegram 等</text>
+  <text x="99" y="707" class="card-body">Webhook、长连接或轮询</text>
+
+  <rect x="78" y="765" width="284" height="120" rx="12" class="card in-card" />
+  <text x="99" y="802" class="card-title">外部 / 定时触发</text>
+  <text x="99" y="828" class="card-body">Webhook、定时任务、主动触发</text>
+  <text x="99" y="852" class="card-body">统一转为平台输入事件</text>
+  <text x="78" y="923" class="note">同一个 threadId 可从不同入口继续访问</text>
+
+  <!-- Inbox -->
+  <rect x="425" y="225" width="360" height="735" rx="18" class="scope in-scope" />
+  <text x="453" y="267" class="scope-title">接入边界 · Inbox</text>
+  <text x="453" y="293" class="scope-sub">Messaging Core 统一外部消息语义</text>
+
+  <rect x="453" y="330" width="304" height="112" rx="12" class="card in-card" />
+  <text x="474" y="366" class="card-title">Connection</text>
+  <text x="474" y="392" class="card-body">连接、账号和来源映射</text>
+  <text x="474" y="416" class="card-body">按工作区隔离使用范围</text>
+
+  <rect x="453" y="465" width="304" height="112" rx="12" class="card in-card" />
+  <text x="474" y="501" class="card-title">Canonical Event</text>
+  <text x="474" y="527" class="card-body">统一输入结构、来源和上下文</text>
+  <text x="474" y="551" class="card-body">保留外部消息标识</text>
+
+  <rect x="453" y="600" width="304" height="112" rx="12" class="card in-card" />
+  <text x="474" y="636" class="card-title">去重与路由</text>
+  <text x="474" y="662" class="card-body">按投递 ID 和来源消息 ID 去重</text>
+  <text x="474" y="686" class="card-body">查找或创建对应 Thread</text>
+
+  <rect x="453" y="735" width="304" height="112" rx="12" class="card in-card" />
+  <text x="474" y="771" class="card-title">输入状态</text>
+  <text x="474" y="797" class="card-body">接收、处理、失败和重试状态</text>
+  <text x="474" y="821" class="card-body">业务提交后异步进入协调平面</text>
+  <text x="453" y="910" class="note">这里负责接入语义，不负责任务验收</text>
+
+  <!-- Coordination plane -->
+  <rect x="820" y="225" width="820" height="735" rx="18" class="scope core-scope" />
+  <text x="850" y="267" class="scope-title">Remi Server · 协调平面</text>
+  <text x="850" y="293" class="scope-sub">保存业务记录，校验授权，选择 Agent 与执行环境</text>
+
+  <rect x="850" y="330" width="238" height="118" rx="12" class="card core-card" />
+  <text x="870" y="367" class="card-title">身份与授权</text>
+  <text x="870" y="393" class="card-body">User · Workspace</text>
+  <text x="870" y="417" class="card-body">Connection · 直接指挥边</text>
+
+  <rect x="1111" y="330" width="238" height="118" rx="12" class="card core-card" />
+  <text x="1131" y="367" class="card-title">Thread Core</text>
+  <text x="1131" y="393" class="card-body">Message · Turn</text>
+  <text x="1131" y="417" class="card-body">Attempt · 上下文</text>
+
+  <rect x="1372" y="330" width="238" height="118" rx="12" class="card core-card" />
+  <text x="1392" y="367" class="card-title">Issue Core</text>
+  <text x="1392" y="393" class="card-body">目标、负责人、状态</text>
+  <text x="1392" y="417" class="card-body">验收决定任务是否完成</text>
+
+  <rect x="850" y="475" width="238" height="118" rx="12" class="card core-card" />
+  <text x="870" y="512" class="card-title">Agent Core</text>
+  <text x="870" y="538" class="card-body">适配器注册与调用</text>
+  <text x="870" y="562" class="card-body">providerSessionId · handoff</text>
+
+  <rect x="1111" y="475" width="499" height="238" rx="14" class="card core-card" />
+  <text x="1135" y="518" class="card-title">调度与协同</text>
+  <text x="1135" y="550" class="card-body">① 识别当前输入，建立或恢复 Thread</text>
+  <text x="1135" y="578" class="card-body">② 校验工作区、连接和直接指挥权</text>
+  <text x="1135" y="606" class="card-body">③ 选择 Agent、Runtime、Worktree / cwd</text>
+  <text x="1135" y="634" class="card-body">④ 派发任务，接收进度，记录 Attempt</text>
+  <text x="1135" y="662" class="card-body">⑤ 交接上下文，汇总结果，交给验收</text>
+
+  <rect x="850" y="740" width="760" height="104" rx="12" class="card core-card" />
+  <text x="875" y="777" class="small-title">会话保持连续</text>
+  <text x="875" y="803" class="small-body">入口可以改变，Thread 保持不变。每轮有一个主 Agent，每次执行尝试记录实际 Runtime。</text>
+  <text x="875" y="827" class="small-body">执行成功只表示运行结束，Issue 仍按验收条件更新状态。</text>
+  <text x="850" y="910" class="note">中心区表达业务协调，不把权限、消息流和指挥权混成同一种箭头</text>
+
+  <!-- Execution plane -->
+  <rect x="1675" y="225" width="350" height="735" rx="18" class="scope exec-scope" />
+  <text x="1703" y="267" class="scope-title">执行平面</text>
+  <text x="1703" y="293" class="scope-sub">在选定 Runtime 中执行实际工作</text>
+
+  <rect x="1703" y="330" width="294" height="106" rx="12" class="card exec-card" />
+  <text x="1724" y="366" class="card-title">Runtime</text>
+  <text x="1724" y="392" class="card-body">本机、远端或容器</text>
+  <text x="1724" y="416" class="card-body">记录环境身份和能力</text>
+
+  <rect x="1703" y="459" width="294" height="106" rx="12" class="card exec-card" />
+  <text x="1724" y="495" class="card-title">Worktree / cwd</text>
+  <text x="1724" y="521" class="card-body">代码目录、Git 工作树</text>
+  <text x="1724" y="545" class="card-body">每次 Attempt 单独记录</text>
+
+  <rect x="1703" y="588" width="294" height="106" rx="12" class="card exec-card" />
+  <text x="1724" y="624" class="card-title">Agent 适配器</text>
+  <text x="1724" y="650" class="card-body">Codex / Claude</text>
+  <text x="1724" y="674" class="card-body">统一启动、流式输出和终态</text>
+
+  <rect x="1703" y="717" width="294" height="106" rx="12" class="card exec-card" />
+  <text x="1724" y="753" class="card-title">工具与模型</text>
+  <text x="1724" y="779" class="card-body">终端、编辑器、文件树、MCP</text>
+  <text x="1724" y="803" class="card-body">Skills、Magpie 模型网关</text>
+  <text x="1703" y="910" class="note">执行端回报进度和结果，不拥有业务验收权</text>
+
+  <!-- Output -->
+  <rect x="2060" y="225" width="330" height="735" rx="18" class="scope out-scope" />
+  <text x="2088" y="267" class="scope-title">发件边界 · Outbox</text>
+  <text x="2088" y="293" class="scope-sub">把业务结果可靠地交给目标渠道</text>
+
+  <rect x="2088" y="330" width="274" height="138" rx="12" class="card out-card" />
+  <text x="2109" y="367" class="card-title">Delivery Record</text>
+  <text x="2109" y="393" class="card-body">目标、内容、幂等键</text>
+  <text x="2109" y="417" class="card-body">租约、重试、回执</text>
+  <text x="2109" y="441" class="card-body">发送结果不明时先核对</text>
+
+  <rect x="2088" y="492" width="274" height="106" rx="12" class="card out-card" />
+  <text x="2109" y="528" class="card-title">展示快照</text>
+  <text x="2109" y="554" class="card-body">进度、结果和可更新消息</text>
+  <text x="2109" y="578" class="card-body">渠道适配器负责渲染</text>
+
+  <rect x="2088" y="622" width="274" height="106" rx="12" class="card out-card" />
+  <text x="2109" y="658" class="card-title">输出端</text>
+  <text x="2109" y="684" class="card-body">桌面端、移动端 / Web</text>
+  <text x="2109" y="708" class="card-body">飞书、Telegram 等 IM</text>
+
+  <rect x="2088" y="752" width="274" height="106" rx="12" class="card out-card" />
+  <text x="2109" y="788" class="card-title">异步投递</text>
+  <text x="2109" y="814" class="card-body">业务提交后再发送外部通知</text>
+  <text x="2109" y="838" class="card-body">订阅者按事件 ID 去重</text>
+  <text x="2088" y="910" class="note">消息渠道可离线，投递记录仍保留在云端</text>
+
+  <!-- Main wires -->
+  <path d="M390 565 H425" class="wire" />
+  <text x="391" y="544" class="wire-label">输入</text>
+  <path d="M785 565 H820" class="wire" />
+  <text x="785" y="544" class="wire-label">规范事件</text>
+  <path d="M1640 535 H1675" class="wire" />
+  <text x="1578" y="514" class="wire-label">task.offer</text>
+  <path d="M1675 675 H1640" class="wire-back" />
+  <text x="1575" y="696" class="wire-label">进度 / 结果</text>
+  <path d="M2025 535 H2060" class="wire" />
+  <text x="1984" y="514" class="wire-label">待投递结果</text>
+  <path d="M2025 675 H2060" class="wire-back" />
+  <text x="1984" y="696" class="wire-label">回执</text>
+
+  <!-- Persistence -->
+  <rect x="425" y="1030" width="1965" height="246" rx="18" class="scope persist-scope" />
+  <text x="455" y="1072" class="scope-title">持久化状态</text>
+  <text x="455" y="1098" class="scope-sub">业务记录和执行记录分开管理，跨入口和重连后仍能恢复</text>
+
+  <rect x="455" y="1130" width="435" height="112" rx="12" class="card persist-card" />
+  <text x="478" y="1166" class="card-title">会话与任务记录</text>
+  <text x="478" y="1192" class="card-body">Thread · Message · Turn · Issue</text>
+  <text x="478" y="1216" class="card-body">关联、验收条件和状态历史</text>
+
+  <rect x="920" y="1130" width="435" height="112" rx="12" class="card persist-card" />
+  <text x="943" y="1166" class="card-title">执行记录</text>
+  <text x="943" y="1192" class="card-body">Attempt · Runtime · Worktree · cwd</text>
+  <text x="943" y="1216" class="card-body">状态、耗时、用量和失败原因</text>
+
+  <rect x="1385" y="1130" width="435" height="112" rx="12" class="card persist-card" />
+  <text x="1408" y="1166" class="card-title">连接与权限</text>
+  <text x="1408" y="1192" class="card-body">Workspace · Connection · 授权边</text>
+  <text x="1408" y="1216" class="card-body">按工作区、用户和执行环境隔离</text>
+
+  <rect x="1850" y="1130" width="510" height="112" rx="12" class="card persist-card" />
+  <text x="1873" y="1166" class="card-title">投递与事件记录</text>
+  <text x="1873" y="1192" class="card-body">事件 ID · delivery ID · 幂等键 · 回执</text>
+  <text x="1873" y="1216" class="card-body">支持异步补发和重启后的恢复</text>
+
+  <path d="M605 960 V1030" class="wire-persist" />
+  <path d="M1230 960 V1030" class="wire-persist" />
+  <path d="M1850 960 V1030" class="wire-persist" />
+  <path d="M2225 960 V1030" class="wire-persist" />
+  <text x="617" y="1002" class="wire-label">写入</text>
+  <text x="1242" y="1002" class="wire-label">记录</text>
+  <text x="1862" y="1002" class="wire-label">执行账本</text>
+  <text x="2237" y="1002" class="wire-label">投递账本</text>
+
+  <!-- Foundation -->
+  <rect x="50" y="1330" width="2340" height="112" rx="18" class="scope foundation" />
+  <text x="78" y="1366" class="scope-title">宿主与基础设施</text>
+  <text x="78" y="1392" class="scope-sub">提供插件装配、通信契约、生命周期和权限边界</text>
+
+  <rect x="530" y="1350" width="315" height="66" rx="10" class="card foundation-card" />
+  <text x="555" y="1380" class="small-title">Cordis Runtime</text>
+  <text x="555" y="1402" class="small-body">插件依赖 · 启停 · 资源回收</text>
+  <rect x="875" y="1350" width="315" height="66" rx="10" class="card foundation-card" />
+  <text x="900" y="1380" class="small-title">SDK + Contracts</text>
+  <text x="900" y="1402" class="small-body">UI · RPC · 事件 · 数据校验</text>
+  <rect x="1220" y="1350" width="315" height="66" rx="10" class="card foundation-card" />
+  <text x="1245" y="1380" class="small-title">Electron IPC</text>
+  <text x="1245" y="1402" class="small-body">窗口 · 页面挂载 · 本机权限</text>
+  <rect x="1565" y="1350" width="315" height="66" rx="10" class="card foundation-card" />
+  <text x="1590" y="1380" class="small-title">Permission / Sandbox</text>
+  <text x="1590" y="1402" class="small-body">连接授权 · 工具权限 · 隔离</text>
+  <rect x="1910" y="1350" width="315" height="66" rx="10" class="card foundation-card" />
+  <text x="1935" y="1380" class="small-title">Local / Remote Runtime</text>
+  <text x="1935" y="1402" class="small-body">本机、SSH 远端或容器</text>
+
+  <path d="M1010 1030 V1010 H1010 V960" class="wire-foundation" />
+  <path d="M1810 1330 V1276" class="wire-foundation" />
+  <path d="M1970 1330 V1276" class="wire-foundation" />
+
+  <!-- Legend -->
+  <rect x="70" y="1461" width="2300" height="1" fill="#d5d8d3" />
+  <circle cx="92" cy="1480" r="5" fill="#7588a0" />
+  <text x="106" y="1485" class="tag">请求 / 事件 / 结果</text>
+  <circle cx="310" cy="1480" r="5" fill="#b16b70" />
+  <text x="324" y="1485" class="tag">控制回程 / 回执</text>
+  <circle cx="540" cy="1480" r="5" fill="#9a8e7b" />
+  <text x="554" y="1485" class="tag">持久化记录</text>
+  <text x="2130" y="1485" class="tag">REMI · ARCHITECTURE OVERVIEW</text>
+</svg>
+
+    </figure>
+    <p class="architecture-note">Inbox 和 Outbox 在这张图中表示消息接入与投递边界。它们暂时不作为独立领域模型。移动端和 Web 入口仍按计划接入。</p>
+  </section>
+  <section id="deployment">
+    <h2>一次请求经过哪些服务</h2>
+    <figure class="deployment" aria-label="桌面端和 Open Lark 分别接入 Remi Server。云端向所选执行环境派发工作，环境中的 Agent 按配置访问 Magpie。">
+      <div class="entry"><strong>桌面端</strong><span>提交操作，订阅进度</span></div>
+      <div class="entry"><strong>Open Lark</strong><span>按订阅投递，按账号回复</span></div>
+      <div class="cloud"><strong>Remi Server · 云端</strong><span>校验身份和连接授权，管理会话与任务，调度 Agent</span></div>
+      <div class="machine"><strong>执行环境</strong><span>运行 Agent 和工具</span></div>
+      <div><strong>Magpie</strong><span>提供模型网关</span></div>
+    </figure>
+    <p>图中的连线表示通信。访问外部服务时，云端按工作区、调用者、<code>connectionId</code> 和请求的操作校验<a href="plugins.html#connections">连接使用权</a>。向 Agent 派活还要检查当前工作范围中的<a href="command-topology.html#dispatch">直接授权边</a>。</p>
+    <p>Open Lark 和 Magpie 各自独立部署。云端的<a href="plugins.html#packages">飞书插件</a>对接 Open Lark。使用 Magpie 时，所选执行环境中的 Agent 客户端直接请求网关。桌面端和执行端可以在同一台机器上独立运行。</p>
+  </section>
   <section id="source">
     <h2>源码目录与职责</h2>
-    <p>源码布局和文档存放规则见 <a href="../AGENTS.md">Remi 开发规范</a>，整理方案和更新专题的方法见<a href="maintenance.html#placement">维护指南</a>。各目录按需创建。</p>
+    <p>下表在<a href="../AGENTS.md">仓库目录约定</a>上补充了云端入口的规划。各目录按需创建。文档存放和更新方法见<a href="maintenance.html#placement">维护指南</a>。</p>
     <table>
       <thead><tr><th>目录</th><th>负责什么</th></tr></thead>
       <tbody>
-        <tr><th><code>apps/desktop/</code></th><td>启动应用，管理窗口、页面挂载、跨进程通信和权限校验。</td></tr>
-        <tr><th><code>packages/runtime/</code></th><td>通过 Cordis 管理内部 TypeScript 插件的依赖、加载、启停与资源回收。</td></tr>
+        <tr><th><code>apps/desktop/</code></th><td>管理窗口、页面挂载、跨进程通信和本机权限。通过 SDK 连接云端服务。</td></tr>
+        <tr><th><code>apps/server/</code></th><td>云端入口。通过 Cordis 加载后台插件，管理客户端、渠道和执行端的接入，校验身份并向插件提供请求上下文。</td></tr>
+        <tr><th><code>packages/runtime/</code></th><td>通过 Cordis 管理宿主内的 TypeScript 插件依赖、加载、启停与资源回收。业务插件按<a href="plugins.html#scopes">配置作用域</a>读取设置，按需创建实例。</td></tr>
         <tr><th><code>packages/sdk/</code></th><td>提供插件注册服务、挂载页面和调用宿主的稳定入口。</td></tr>
         <tr><th><code>packages/contracts/</code></th><td>定义宿主与插件共享的通信协议和数据校验规则。</td></tr>
         <tr><th><code>plugins/</code></th><td>按业务服务分组。每组有一个核心插件和零到多个扩展。具体数据归属见<a href="domain-model.html#models">模型职责表</a>。</td></tr>
@@ -135,7 +497,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <h2>客户端与插件怎样分工</h2>
     <p>桌面端选用 Electron 承载 React + TypeScript 界面。渲染进程用 Vite 构建，TanStack Router 管理页面导航。移动端计划采用 React Native + Expo。以下是实现约定。</p>
     <ul>
-      <li><strong>业务数据。</strong>会话 Core 管理消息和执行记录。Cordis 管理插件依赖与生命周期。页面通过 SDK 按共享契约读写数据，宿主负责权限校验。</li>
+      <li><strong>业务数据。</strong>云端各 Core 管理各自的业务记录。页面通过 SDK 读取快照、提交操作和订阅变化。重连后按云端记录补齐离线期间的进度。</li>
       <li><strong>异步数据。</strong>Effect Atom 负责加载、订阅和缓存会话数据。切换会话后，旧请求的结果仍归原会话。流式输出只更新对应消息。</li>
       <li><strong>界面状态。</strong>Zustand 按 <code>threadId</code> 保存 Tiptap 草稿、跟随状态和阅读位置。阅读位置记录可见消息的稳定标识及其相对视口顶部的偏移。用同一处状态控制 LegendList 的自动跟随和位置恢复。</li>
     </ul>
@@ -144,12 +506,12 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <section id="example">
     <h2>从一次会话到一次执行</h2>
     <ol>
-      <li>用户在 Chat 中发出请求。会话插件用 <code>threadId</code> 保存上下文。任务和会话各自可以关联零到多个项目，用户也可以直接开聊。</li>
+      <li>用户从 Chat 发出请求，或通过已接入的飞书会话发来消息。云端确认身份和权限后，由会话插件用 <code>threadId</code> 保存上下文。任务和会话各自可以关联零到多个项目，用户也可以直接开聊。</li>
       <li>会话插件记录本轮的主 Agent。若下一轮改由其他 Agent 接手，保留原会话并<a href="domain-model.html#handoff">交接必要的上下文</a>。Agent 核心插件调用已注册的适配器，由适配器管理提供方的 <code>providerSessionId</code>。</li>
-      <li>执行时优先使用本次选择的环境，未另选时使用 Agent 已配置的默认环境。会话插件为每次尝试分别记录实际环境和用量，重试仍归同一轮。</li>
+      <li>云端优先使用本次选择的环境，未另选时使用 Agent 已配置的默认环境。执行端在该环境中操作文件、Git 和终端，向云端回报进度。会话插件为每次尝试分别记录实际环境和用量，重试仍归同一轮。</li>
       <li>如果会话关联了任务，任务插件管理关联和验收状态。一次执行成功后，任务仍要按验收条件判断是否完成。</li>
     </ol>
-    <p class="note">如果需要向飞书发送通知，业务提交后再通过消息服务异步发送。外部平台的连接和消息格式由渠道插件管理。</p>
+    <p class="note">云端提交结果后，在线客户端收到更新。向飞书回复时，消息服务沿用原工作区、连接和话题，核对当前发送权限后异步交给 Open Lark。</p>
   </section>
   <section id="client-checks">
     <h2>客户端验收场景</h2>
@@ -158,6 +520,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <table>
       <thead><tr><th>场景</th><th>操作与预期结果</th></tr></thead>
       <tbody>
+        <tr><th>退出与重连</th><td>退出桌面端，从已授权的飞书话题发起请求，让在线的远端环境执行。重新打开桌面后能看到同一会话、实际执行环境和最新进度。重复连接只恢复订阅。</td></tr>
         <tr><th>长列表</th><td>加载一万条消息，跳到中间再追加。记录首条可见消息及其屏幕位置，确认两者稳定、视口有内容，挂载行数与可视区域和缓冲区相符。</td></tr>
         <tr><th>流式回复</th><td>在底部接收回复，确认能跟随输出。向上翻阅时，新内容只触发提示。点击提示回到底部，后续输出继续跟随。</td></tr>
         <tr><th>切换会话</th><td>在会话 A 写下带格式的草稿，停在历史消息中间。切到 B，等 A 收到回复后再返回。确认 B 只显示自己的消息，A 恢复草稿和原来的阅读位置。</td></tr>
