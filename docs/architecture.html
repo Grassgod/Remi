@@ -159,7 +159,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
     <figure class="global-architecture-frame" aria-label="Remi 全局架构图">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1510" width="1600" height="990" role="img" aria-labelledby="global-architecture-title global-architecture-desc">
   <title id="global-architecture-title">Remi 全局架构</title>
-  <desc id="global-architecture-desc">Remi Server 过滤输入，核验直接授权，记录 Personal Agent 发出的委派。T3 Code Server 在选定环境执行并汇总子任务。Remi 保存结果，再通过发件服务回复。</desc>
+  <desc id="global-architecture-desc">Remi Server 过滤输入，核验直接授权，记录 Personal Agent 发出的委派。T3 Code Server 在选定环境执行并汇总子任务。Remi 保存结果，再由消息模块回复。</desc>
   <defs>
     <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1.2" fill="#d9ddd7" opacity=".5" />
@@ -234,7 +234,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
 
   <rect x="78" y="475" width="284" height="120" rx="12" class="card in-card" />
   <text x="99" y="512" class="card-title">移动端 / Web</text>
-  <text x="99" y="538" class="card-body">按计划接入同一套会话服务</text>
+  <text x="99" y="538" class="card-body">按计划接入同一套会话</text>
   <text x="99" y="562" class="card-body">读取快照，提交操作</text>
 
   <rect x="78" y="620" width="284" height="120" rx="12" class="card in-card" />
@@ -487,9 +487,9 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
         <tr><th><code>apps/desktop/</code></th><td>管理窗口、页面挂载、跨进程通信和本机权限。通过 SDK 连接云端服务。</td></tr>
         <tr><th><code>apps/server/</code></th><td>云端入口。通过 Cordis 加载后台插件，管理客户端、渠道和执行端的接入，校验身份并向插件提供请求上下文。</td></tr>
         <tr><th><code>packages/runtime/</code></th><td>通过 Cordis 管理宿主内的 TypeScript 插件依赖、加载、启停与资源回收。业务插件按<a href="plugins.html#scopes">配置作用域</a>读取设置，按需创建实例。</td></tr>
-        <tr><th><code>packages/sdk/</code></th><td>提供插件注册服务、挂载页面和调用宿主的稳定入口。</td></tr>
+        <tr><th><code>packages/sdk/</code></th><td>提供插件注册接口、挂载页面和调用宿主的稳定入口。</td></tr>
         <tr><th><code>packages/contracts/</code></th><td>定义宿主与插件共享的通信协议和数据校验规则。</td></tr>
-        <tr><th><code>plugins/</code></th><td>按业务服务分组。每组有一个核心插件和零到多个扩展。具体数据归属见<a href="domain-model.html#models">模型职责表</a>。</td></tr>
+        <tr><th><code>plugins/</code></th><td>按模块分组。每组有一个核心插件和零到多个扩展。具体数据归属见<a href="domain-model.html#models">模型职责表</a>。</td></tr>
         <tr><th><code>tests/</code></th><td>存放跨插件集成测试和桌面端到端测试。单元测试放在被测代码旁。</td></tr>
         <tr><th><code>docs/</code></th><td>存放随项目持续维护的正式 HTML 文档。</td></tr>
         <tr><th><code>tmp/</code></th><td>在本地存放技术方案、草稿和临时验证材料。</td></tr>
@@ -514,7 +514,7 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
       <li>本次指定的环境优先，未指定时使用开发 Agent 的默认环境。T3 在该环境操作文件、Git 和终端，安排子 Agent 查日志和复现测试。Thread Core 记录本次尝试的执行器、实际环境和用量。</li>
       <li>T3 汇总失败原因与测试证据后，Remi 将结果交回 Personal Agent。若本次执行失败后自动重试，新的尝试仍归开发 Agent 的同一轮。有关联任务时，Issue Core 按验收条件更新状态。</li>
     </ol>
-    <p class="note">云端提交结果后，在线客户端收到更新。向飞书回复时，消息服务沿用原工作区、连接和话题，核对当前发送权限后异步交给 Open Lark。</p>
+    <p class="note">云端提交结果后，在线客户端收到更新。向飞书回复时，消息模块沿用原工作区、连接和话题，核对当前发送权限后异步交给 Open Lark。</p>
   </section>
   <section id="client-checks">
     <h2>客户端验收场景</h2>

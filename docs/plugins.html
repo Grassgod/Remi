@@ -115,7 +115,8 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <p class="intro">每个宿主进程加载一次所需的插件入口。插件按作用域保存配置，按实际需要创建运行实例。</p>
   <section id="packages">
     <h2>消息插件怎样分组和加载</h2>
-    <p>插件是宿主独立加载的代码包，服务是插件在运行时提供的能力。一个插件可以提供多个服务，也可以只使用已有服务。每个业务服务有一个默认加载的 Core，可以接入多个扩展。宿主通过独立进程或沙箱隔离第三方代码。<a href="../AGENTS.md">仓库规范</a></p>
+    <p>模块是功能上的划分，例如消息收发、审批。服务是单独运行的程序，例如 Open Lark、Remi Server。一个模块可以由几个服务一起完成，一个服务也可以承担几个模块。</p>
+    <p>插件是宿主独立加载的代码包。模块在代码里对应一组插件，有一个默认加载的 Core，可以接入多个扩展。模块给别人用的能力叫接口，用 <code>ctx.provide</code> 注册。宿主通过独立进程或沙箱隔离第三方代码。<a href="../AGENTS.md">仓库规范</a></p>
     <pre><code>plugins/messaging/
 ├── core/        消息核心插件
 ├── feishu/      飞书渠道插件
@@ -166,8 +167,8 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
       <thead><tr><th>阶段</th><th>由谁处理</th></tr></thead>
       <tbody>
         <tr><th>加载</th><td>Remi Server 选择后台插件。消息 Core 通过 <code>ctx.provide</code> 提供 <code>messaging</code>，同一 Cordis 作用域内只注册一次。</td></tr>
-        <tr><th>注册</th><td>渠道插件通过 <code>inject</code> 声明依赖，按 ID 和能力向 Core 注册适配器。若只有发送功能依赖消息服务，用 <code>ctx.inject()</code> 单独挂载该功能。</td></tr>
-        <tr><th>调用</th><td>任务、会话等插件调用消息服务。Core 根据连接选择渠道适配器，适配器使用对应账号和凭据，处理平台鉴权与消息格式。</td></tr>
+        <tr><th>注册</th><td>渠道插件通过 <code>inject</code> 声明依赖，按 ID 和能力向 Core 注册适配器。若只有发送功能依赖消息模块的接口，用 <code>ctx.inject()</code> 单独挂载该功能。</td></tr>
+        <tr><th>调用</th><td>任务、会话等插件调用消息模块的接口。Core 根据连接选择渠道适配器，适配器使用对应账号和凭据，处理平台鉴权与消息格式。</td></tr>
         <tr><th>工作区停用</th><td>停止该工作区的渠道调用，释放它独占的资源。其他已启用的工作区可继续使用同一适配器。</td></tr>
         <tr><th>宿主停用插件</th><td>插件通过 <code>ctx.effect()</code> 或 SDK 等效机制撤销登记，关闭自己创建的连接、监听器和定时器。</td></tr>
         <tr><th>恢复</th><td>依赖恢复后重新挂载相关能力。每个渠道在同一 Cordis 作用域内只保留一份有效注册，按需重建运行实例。</td></tr>
