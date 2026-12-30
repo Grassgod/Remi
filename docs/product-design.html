@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>产品设计原则</title>
+  <meta name="description" content="从一条反馈看人和 Agent 怎样分工，何时请人判断，怎样验证体验并据此改进。">
+  <style data-shared>
+:root {
+  color-scheme: light dark;
+  --bg: var(--background, light-dark(#fff, #13171e));
+  --fg: var(--foreground, light-dark(#172334, #ecf2fa));
+  --muted-ink: light-dark(#536178, #b4c0d4);
+  --line: color-mix(in srgb, var(--fg) 16%, transparent);
+  --soft: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --green: light-dark(#08776e, #74dcc6);
+  --blue: light-dark(#234bb4, #a0c2ff);
+  --mono: var(--font-mono, ui-monospace), 'SFMono-Regular', Consolas, monospace;
+  --radius-doc: var(--radius, 10px);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { scroll-padding-block: 1rem }
+body {
+  margin: 0;
+  font: 15px/1.75 var(--font-sans, system-ui), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  color: var(--fg);
+  background-color: var(--bg);
+  overflow-wrap: anywhere;
+}
+.bar, main { width: min(92%, 920px); margin-inline: auto }
+.bar, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px }
+.bar, footer { justify-content: space-between; font-size: .87rem }
+.bar { padding-block: 22px; border-bottom: 1px solid var(--line) }
+a { color: var(--blue); text-underline-offset: .21em; text-decoration-color: color-mix(in srgb, var(--blue) 42%, transparent) }
+.bar a, footer a, .topic { text-decoration: none }
+.bar a { color: var(--muted-ink) }
+a:hover, .bar a:hover { color: var(--blue); text-decoration: underline }
+.bar a.brand {
+  display: inline-flex; align-items: baseline; gap: .3rem; white-space: nowrap;
+  color: var(--muted-foreground, light-dark(#71717a, #a3a3a3)); text-decoration: none;
+  font-weight: 500; letter-spacing: -.025em;
+}
+.brand b, .bar a.brand:hover { color: var(--foreground, light-dark(#18181b, #f5f5f5)) }
+.brand b { font: 750 1rem/1.4 var(--font-sans, 'Inter Variable', Inter, system-ui), sans-serif; letter-spacing: -.04em }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
+main { padding-block: 34px 26px }
+h1, h2, h3, p, ul, ol, pre { margin: 0 }
+h1, h2, h3 { letter-spacing: -.025em; font-weight: 680; line-height: 1.4; text-wrap: balance }
+h1 { font-size: clamp(1.74rem, 4vw, 2.18rem) }
+h2 { font-size: 1.25rem; margin: 34px 0 10px }
+h3 { font-size: 1.02rem; margin: 23px 0 8px }
+p + p, p + ul, ol, li + li { margin-top: 7px }
+ol + p, ul + p { margin-top: 12px }
+.intro { font-size: 1rem; color: var(--muted-ink); margin: 9px 0 24px; max-width: 48em }
+ol, ul { padding-inline-start: 1.45em }
+li::marker { font-weight: 650; color: var(--green) }
+button, summary { cursor: pointer; touch-action: manipulation }
+button { font: inherit }
+code, pre { font: .9em/1.6 var(--mono); font-variant-ligatures: none; color: var(--blue) }
+pre { white-space: pre-wrap; padding: 16px; border-radius: var(--radius-doc); background: var(--soft); color: var(--fg); margin: 14px 0 }
+pre code { font: inherit; color: inherit }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: .92rem; line-height: 1.65 }
+th, td { text-align: start; vertical-align: top; padding: 11px 10px; border-bottom: 1px solid var(--line) }
+th:first-child { padding-left: 0 }
+tr > :last-child { padding-right: 0 }
+thead th { background: var(--bg); color: var(--muted-ink); font-size: .8rem; font-weight: 550 }
+tbody th { font-weight: 620 }
+strong { font-weight: 640 }
+footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line); color: var(--muted-ink) }
+.note { padding-left: 14px; border-left: 3px solid var(--green); margin-block: 18px }
+.catalog { display: block; margin-block: 24px }
+.catalog h2 { font-size: 1rem; margin: 26px 0 4px }
+.topic {
+  display: grid; grid-template-columns: 27% 1fr 22px; align-items: center; gap: 14px;
+  padding-block: 21px; color: var(--fg); border-bottom: 1px solid var(--line);
+}
+.topic:first-child { border-top: 1px solid var(--line) }
+.topic strong { font-size: 1.08rem }
+.topic::after { content: '→'; font-size: 1.2rem; color: var(--blue) }
+.topic span { color: var(--muted-ink); font-size: .92rem }
+.topic:hover { text-decoration: none }
+.topic:hover strong { text-decoration: underline }
+@media (max-width: 650px) {
+  .bar { padding-block: 15px }
+  nav { gap: 5px 15px; font-size: .82rem }
+  main { padding-block: 22px 14px }
+  body, .intro { font-size: .91rem }
+  .topic { grid-template-columns: 1fr auto; gap: 4px 12px; padding-block: 14px }
+  .topic span { grid-area: 2/1 }
+  .topic::after { grid-area: 1/2/3/3 }
+  table, tbody, tbody :is(th, td) { display: block }
+  thead { position: absolute; left: -10000px; width: 1px; overflow: hidden }
+  tbody tr { display: block; padding-block: 11px; border-bottom: 1px solid var(--line) }
+  tbody :is(th, td) { padding: 1px 0; border: none; font-size: .88rem }
+  tbody th { color: var(--green) }
+  tbody td:last-child { color: var(--muted-ink) }
+}
+@media print {
+  :root { color-scheme: light }
+  .bar, footer, #graph { display: none }
+  tr, pre { break-inside: avoid }
+  h2, h3 { break-after: avoid }
+  main { width: 100% }
+}
+</style>
+  <style>
+#flow .wf-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 34px 0 10px }
+#flow h2 { margin: 0 }
+#workflow-zoom {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: .85rem;
+}
+#workflow-zoom:hover { background: var(--soft) }
+.workflow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 }
+.workflow figcaption { color: var(--muted-ink); font-size: .86rem }
+.wf-viewport {
+  justify-self: center;
+  width: min(92vw, 1184px);
+  aspect-ratio: 1184 / 3181;
+  overflow: hidden;
+}
+.wf-viewport svg { display: block; width: 100%; height: auto }
+.wf-viewport.zoomed { overflow: auto }
+.wf-viewport.zoomed svg { width: max(1184px, 135%); max-width: none; cursor: zoom-out }
+.wf-viewport:not(.zoomed)[tabindex] svg { cursor: zoom-in }
+.wf-viewport g[id] { scroll-margin-block-start: 60px }
+.wf-viewport g:target > rect:first-of-type { stroke: var(--blue); stroke-width: 3 }
+
+/* 飞书画板的节点、连线与图例使用同一套颜色。 */
+.wf-viewport {
+  --wf-agent: light-dark(#2a78d6, #3987e5);
+  --wf-human: light-dark(#eb6834, #d95926);
+  --wf-output: light-dark(#1baf7a, #199e70);
+  --wf-border: var(--border, light-dark(#d9d9d9, #444b57));
+  --wf-wire: color-mix(in srgb, var(--fg) 45%, transparent);
+}
+.wf-viewport rect { stroke-width: 2 }
+.wf-agent { stroke: var(--wf-agent); fill: color-mix(in srgb, var(--wf-agent) 14%, var(--bg)) }
+.wf-human { stroke: var(--wf-human); fill: color-mix(in srgb, var(--wf-human) 14%, var(--bg)) }
+.wf-output { stroke: var(--wf-output); fill: color-mix(in srgb, var(--wf-output) 14%, var(--bg)) }
+.wf-source { stroke: color-mix(in srgb, var(--fg) 40%, var(--bg)); fill: color-mix(in srgb, var(--fg) 8%, var(--bg)) }
+.wf-viewport .wf-assist {
+  stroke: color-mix(in srgb, var(--wf-agent) 60%, var(--bg));
+  stroke-width: 1;
+  fill: color-mix(in srgb, var(--wf-agent) 22%, var(--bg));
+}
+.wf-viewport .wf-note { fill: var(--bg); stroke: var(--wf-border); stroke-width: 1 }
+.wf-section { fill: var(--soft); stroke: var(--wf-border) }
+.wf-viewport text { font-size: 13px; fill: color-mix(in srgb, var(--fg) 78%, transparent) }
+.wf-viewport .wf-heading { font-size: 15px; font-weight: bold; fill: var(--fg) }
+.wf-viewport .wf-name { font-size: 16px; font-weight: bold; fill: var(--fg) }
+.wf-viewport .wf-role { font-size: 12px; font-weight: bold }
+.wf-viewport .wf-small { font-size: 12px }
+.wf-viewport .wf-legend { font-size: 14px }
+.wf-viewport .wf-hint { font-size: 14px; fill: color-mix(in srgb, var(--fg) 60%, transparent) }
+.wf-viewport .wf-principle { fill: var(--fg) }
+.wf-routes { fill: none; stroke: var(--wf-wire); stroke-width: 2; stroke-linejoin: round }
+.wf-captions rect { fill: var(--bg) }
+.wf-captions rect.wf-inside { fill: var(--soft) }
+.wf-captions text { text-anchor: middle; fill: var(--fg); font-size: 14px }
+@media print {
+  #workflow-zoom { display: none }
+  .wf-viewport { width: 100%; overflow: visible; break-inside: avoid }
+  .wf-viewport.zoomed svg { width: 100% }
+}
+#design-checks td a { white-space: nowrap }
+@media (min-width: 651px) {
+  #design-checks th:first-child { width: 11.5em }
+}
+  </style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html"><b>Remi</b> 开发文档</a>
+  <nav aria-label="本页目录"><a href="#flow">分工图</a><a href="#decisions">介入时机</a><a href="#design-checks">设计检查</a></nav>
+</header>
+<main>
+  <h1>产品设计原则</h1>
+  <p class="intro">把人的时间留给思考、沟通、产品取舍和亲手试用。Agent 在授权范围内收集事实、准备方案、执行和自测。每次请人介入，都要带来一个具体的问题、一份能改的草稿或一个能试的结果。</p>
+
+  <section id="flow">
+    <div class="wf-heading-row">
+      <h2 id="flow-title">人和 Agent 怎样分工</h2>
+      <button type="button" id="workflow-zoom" aria-controls="workflow-viewport" aria-pressed="false" hidden>放大查看</button>
+    </div>
+    <figure class="workflow" aria-labelledby="flow-title">
+      <div class="wf-viewport" id="workflow-viewport" role="region" aria-labelledby="flow-title">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="40 88 1184 3181" role="img" aria-labelledby="workflow-title workflow-description">
+          <title id="workflow-title">信息进线以后怎么处理：Agent 与 HITL 的分工</title>
+          <desc id="workflow-description">Agent 汇集信息后，按需交给人沟通、回答用户提问，或整理需求。沿主线查看方案判断、开发、自测、体验验证与发布。右侧箭头将反馈带回实现、方案或下一次分流。</desc>
+          <defs>
+            <marker id="workflow-arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="7" refY="0" orient="auto-start-reverse" overflow="visible">
+              <path d="M0 -6 L6 0 L0 6 M0 0 H6" fill="none" stroke="var(--wf-wire)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </marker>
+          </defs>
+
+          <!-- 图例与分工 -->
+          <g>
+            <rect class="wf-agent" x="48" y="102" width="18" height="18" rx="6" />
+            <text class="wf-legend" x="72" y="117.471">Agent：自己做完</text>
+            <rect class="wf-human" x="204" y="102" width="18" height="18" rx="6" />
+            <text class="wf-legend" x="228" y="117.471">HITL：人做判断或修改</text>
+            <rect class="wf-human" x="394" y="102" width="18" height="18" rx="6" stroke-dasharray="4 4" />
+            <text class="wf-legend" x="418" y="117.471">虚线：例外才发生</text>
+            <rect class="wf-source" x="554" y="102" width="18" height="18" rx="6" />
+            <text class="wf-legend" x="578" y="117.471">信息源 / 结束</text>
+            <rect class="wf-output" x="684" y="102" width="18" height="18" rx="6" />
+            <text class="wf-legend" x="708" y="117.471">产出</text>
+            <text class="wf-hint" x="48" y="145.471">从上往下读：中间一列是主线，两侧是分支和例外，最右边的线是退回去改和开始下一轮</text>
+            <text class="wf-hint" x="48" y="173.471">* 你没提到，是整理时补的　　　⑤–⑦ 的小字多数是整理时展开的细节</text>
+            <text class="wf-heading" x="48" y="213.648">分工结论：什么能放大，什么不能</text>
+            <g transform="translate(48 222)">
+              <rect class="wf-human" width="532" height="179" rx="6" />
+              <text class="wf-heading" x="14" y="27.648">不可放大：要人出面</text>
+              <text x="14" y="50.295">主动思考：提出想法</text>
+              <text x="14" y="73.295">沟通：团队协同、peer 协作、向上沟通</text>
+              <text x="14" y="96.295">Oncall：在 Agent 的回答上修改</text>
+              <text x="14" y="119.295">看文档：做不做、方案和实现思路对不对</text>
+              <text x="14" y="142.295">点链接验证：是不是想要的</text>
+              <text x="14" y="164.295">例外：Agent 改了几轮还不过，给结论</text>
+            </g>
+            <g transform="translate(596 222)">
+              <rect class="wf-agent" width="532" height="179" rx="6" />
+              <text class="wf-heading" x="14" y="27.648">可放大：交给 Agent</text>
+              <text x="14" y="50.295">补全上下文，判断重要性并分类；记忆、形成事项 *</text>
+              <text x="14" y="73.295">知识答疑，先出一版回答，沉淀进知识库</text>
+              <text x="14" y="96.295">补齐需求上下文，写成文档；判断小改动直接干</text>
+              <text x="14" y="119.295">开发，自测，代码 review</text>
+              <text x="14" y="142.295">部署到 PPE，发链接，定位哪里不对</text>
+              <text x="14" y="164.295">发布给大家，盯效果、收反馈，开始下一轮</text>
+            </g>
+          </g>
+
+          <g id="intake">
+            <text class="wf-heading" x="48" y="435.648">① 信息进线</text>
+            <rect class="wf-section" x="48" y="444" width="1080" height="107" rx="6" />
+            <g transform="translate(62 458)">
+              <rect class="wf-source" width="172" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">信息源</text>
+              <text class="wf-name" x="12" y="45.824">线上讨论</text>
+              <text x="12" y="67.295">飞书聊天、群聊</text>
+            </g>
+            <g transform="translate(242 458)">
+              <rect class="wf-source" width="172" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">信息源</text>
+              <text class="wf-name" x="12" y="45.824">线下讨论</text>
+              <text x="12" y="67.295">现实中的输入源</text>
+            </g>
+            <g transform="translate(422 458)">
+              <rect class="wf-source" width="172" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">信息源</text>
+              <text class="wf-name" x="12" y="45.824">用户提问与反馈</text>
+              <text x="12" y="67.295">Oncall 的入口</text>
+            </g>
+            <g transform="translate(602 458)">
+              <rect class="wf-source" width="172" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">信息源</text>
+              <text class="wf-name" x="12" y="45.824">飞书文档、会议纪要</text>
+              <text x="12" y="67.295">沉淀下来的上下文</text>
+            </g>
+            <g transform="translate(782 458)">
+              <rect class="wf-human" width="172" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">HITL</text>
+              <text class="wf-name" x="12" y="45.824">主动思考</text>
+              <text x="12" y="67.295">你的一个想法</text>
+            </g>
+          </g>
+
+          <g>
+            <text class="wf-heading" x="48" y="624.648">② 汇集与分流</text>
+            <rect class="wf-section" x="48" y="633" width="1080" height="238" rx="6" />
+            <g id="triage" transform="translate(362 647)">
+              <rect class="wf-agent" width="292" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">补全上下文</text>
+              <text x="12" y="67.295">AI 在上下文的现场工作</text>
+            </g>
+            <g transform="translate(362 778)">
+              <rect class="wf-agent" width="292" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">重要性判断和分类</text>
+              <text x="12" y="67.295">分出三条去向：左、右、向下</text>
+            </g>
+          </g>
+
+          <g id="discussion">
+            <text class="wf-heading" x="48" y="945.648">③ 沟通对齐</text>
+            <rect class="wf-section" x="48" y="954" width="244" height="179" rx="6" />
+            <g transform="translate(62 968)">
+              <rect class="wf-human" width="216" height="151" rx="6" />
+              <text class="wf-role" x="12" y="22.118">HITL</text>
+              <text class="wf-name" x="12" y="47.824">沟通</text>
+              <text x="12" y="71.295">人：团队协同、peer 协作、向上<tspan x="12" y="90.119">沟通；无法减少</tspan></text>
+              <rect class="wf-assist" x="12" y="98" width="192" height="43" rx="6" />
+              <text class="wf-small" x="20" y="116.118">Agent：记忆、形成事项 *（可以<tspan x="20" y="133.494">减少）</tspan></text>
+            </g>
+          </g>
+
+          <g id="oncall">
+            <text class="wf-heading" x="830" y="945.648">④ Oncall</text>
+            <rect class="wf-section" x="830" y="954" width="298" height="673" rx="6" />
+            <g transform="translate(844 968)">
+              <rect class="wf-agent" width="200" height="100" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">知识答疑</text>
+              <text x="12" y="67.295">用 AI 从知识库中提取</text>
+              <text x="12" y="88.295">答不了或用户要求时，转给人</text>
+            </g>
+            <g transform="translate(844 1120)">
+              <rect class="wf-agent" width="200" height="99" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">加工回答</text>
+              <text x="12" y="67.295">先出一版：提取信息、总结上<tspan x="12" y="86.119">下文、起草</tspan></text>
+            </g>
+            <g transform="translate(844 1270)">
+              <rect class="wf-human" width="200" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">HITL</text>
+              <text class="wf-name" x="12" y="45.824">思考，修改回答</text>
+              <text x="12" y="67.295">人：在 Agent 这一版上改</text>
+            </g>
+            <g transform="translate(844 1402)">
+              <rect class="wf-output" width="200" height="59" rx="6" />
+              <text class="wf-role" x="12" y="22.118">产出</text>
+              <text class="wf-name" x="12" y="45.824">回复用户</text>
+            </g>
+            <g transform="translate(844 1512)">
+              <rect class="wf-agent" width="200" height="100" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">沉淀进知识库</text>
+              <text x="12" y="67.295">改过的回答自动入库</text>
+              <text x="12" y="88.295">同类问题下次直接答</text>
+            </g>
+          </g>
+
+          <g>
+            <text class="wf-heading" x="48" y="1699.648">⑤ 需求成文</text>
+            <rect class="wf-section" x="48" y="1708" width="1080" height="433" rx="6" />
+            <g transform="translate(362 1722)">
+              <rect class="wf-agent" width="292" height="101" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">自动补齐上下文</text>
+              <text x="12" y="67.295">谁提的、原话、在什么场景下遇到</text>
+              <text x="12" y="88.295">相关的聊天、文档、会议纪要和代码</text>
+            </g>
+            <g id="proposal" transform="translate(362 1874)">
+              <rect class="wf-agent" width="292" height="100" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">形成文档</text>
+              <text x="12" y="67.295">背景、目标、方案预设、验收标准</text>
+              <text x="12" y="88.295">拿不准的列成问题；按你的意见反复改</text>
+            </g>
+            <g transform="translate(362 2026)">
+              <rect class="wf-human" width="292" height="100" rx="6" />
+              <text class="wf-role" x="12" y="22.118">HITL</text>
+              <text class="wf-name" x="12" y="45.824">看文档，只做判断</text>
+              <text x="12" y="67.295">要不要做？方案和实现思路对不对？</text>
+              <text x="12" y="88.295">有意见直接在文档里评论</text>
+            </g>
+            <g transform="translate(844 2047)">
+              <rect class="wf-source" width="200" height="58" rx="6" />
+              <text class="wf-role" x="12" y="22.118">结束</text>
+              <text class="wf-name" x="12" y="45.824">Agent 说明原因，归档</text>
+            </g>
+          </g>
+
+          <g>
+            <text class="wf-heading" x="48" y="2213.648">⑥ Agent 干活</text>
+            <rect class="wf-section" x="48" y="2222" width="1080" height="259" rx="6" />
+            <g id="build" transform="translate(362 2236)">
+              <rect class="wf-agent" width="292" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">真的去干活</text>
+              <text x="12" y="67.295">按文档开发，需求和 bug 都走这里</text>
+            </g>
+            <g transform="translate(62 2377)">
+              <rect class="wf-human" width="216" height="80" rx="6" stroke-dasharray="4 4" />
+              <text class="wf-role" x="12" y="22.118">HITL</text>
+              <text class="wf-name" x="12" y="45.824">例外才找你</text>
+              <text x="12" y="67.295">改了几轮还不过</text>
+            </g>
+            <g transform="translate(362 2367)">
+              <rect class="wf-agent" width="292" height="100" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">自己先测、先 review</text>
+              <text x="12" y="67.295">功能测试、代码测试、Bench</text>
+              <text x="12" y="88.295">按 rule 做代码 review</text>
+            </g>
+          </g>
+
+          <g id="verify">
+            <text class="wf-heading" x="48" y="2554.648">⑦ 验证与发布</text>
+            <rect class="wf-section" x="48" y="2563" width="1080" height="694" rx="6" />
+            <g transform="translate(362 2577)">
+              <rect class="wf-agent" width="292" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">部署到 PPE 环境</text>
+              <text x="12" y="67.295">只对你可见，不影响其他人</text>
+            </g>
+            <g transform="translate(362 2708)">
+              <rect class="wf-agent" width="292" height="101" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">把链接发给你</text>
+              <text x="12" y="67.295">改了什么、点哪里看</text>
+              <text x="12" y="88.295">应该看到什么结果</text>
+            </g>
+            <g transform="translate(362 2861)">
+              <rect class="wf-human" width="292" height="100" rx="6" />
+              <text class="wf-role" x="12" y="22.118">HITL</text>
+              <text class="wf-name" x="12" y="45.824">点链接验证</text>
+              <text x="12" y="67.295">出门在外，手机上就能做</text>
+              <text x="12" y="88.295">对照验收标准，看是不是想要的</text>
+            </g>
+            <g transform="translate(844 2861)">
+              <rect class="wf-agent" width="200" height="100" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">定位哪里不对</text>
+              <text x="12" y="67.295">实现不对，回去改代码</text>
+              <text x="12" y="88.295">方案不对，回去改文档</text>
+            </g>
+            <g transform="translate(362 3013)">
+              <rect class="wf-output" width="292" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">产出</text>
+              <text class="wf-name" x="12" y="45.824">发布给大家</text>
+              <text x="12" y="67.295">放开可见范围，通知提出人和相关群</text>
+            </g>
+            <g transform="translate(62 3144)">
+              <rect class="wf-note" width="216" height="99" rx="6" />
+              <text class="wf-role" x="12" y="22.118">核心原则</text>
+              <text class="wf-principle" x="12" y="43.295">产品是迭代出来的，</text>
+              <text class="wf-principle" x="12" y="65.295">不是想象出来的</text>
+              <text class="wf-principle" x="12" y="87.295">RSI 最重要的还是高质量反馈信号</text>
+            </g>
+            <g transform="translate(362 3154)">
+              <rect class="wf-agent" width="292" height="79" rx="6" />
+              <text class="wf-role" x="12" y="22.118">Agent</text>
+              <text class="wf-name" x="12" y="45.824">盯效果，收反馈</text>
+              <text x="12" y="67.295">看指标和实验结果，收用户反馈</text>
+            </g>
+          </g>
+
+          <!-- 先画连线，再用底色衬出线上的说明。 -->
+          <g class="wf-routes" marker-end="url(#workflow-arrow)">
+            <path d="M 508 537 L 508 647" stroke-dasharray="0 0 103 7" />
+            <path d="M 508 726 L 508 778" stroke-dasharray="0 0 45 7" />
+            <path d="M 944 1219 L 944 1270" stroke-dasharray="0 0 44 7" />
+            <path d="M 944 1349 L 944 1402" stroke-dasharray="0 0 46 7" />
+            <path d="M 944 1461 L 944 1512" stroke-dasharray="0 0 44 7" />
+            <path d="M 508 1823 L 508 1874" stroke-dasharray="0 0 44 7" />
+            <path d="M 508 2656 L 508 2708" stroke-dasharray="0 0 45 7" />
+            <path d="M 508 3092 L 508 3154" stroke-dasharray="0 0 55 7" />
+            <path d="M 148 537 L 148 569 A 8 8 0 0 0 156 577 L 500 577 A 8 8 0 0 1 508 585 L 508 647" stroke-dasharray="0 0 463 7" />
+            <path d="M 328 537 L 328 569 A 8 8 0 0 0 336 577 L 500 577 A 8 8 0 0 1 508 585 L 508 647" stroke-dasharray="0 0 283 7" />
+            <path d="M 688 537 L 688 569 A 8 8 0 0 1 680 577 L 516 577 A 8 8 0 0 0 508 585 L 508 647" stroke-dasharray="0 0 283 7" />
+            <path d="M 868 537 L 868 569 A 8 8 0 0 1 860 577 L 516 577 A 8 8 0 0 0 508 585 L 508 647" stroke-dasharray="0 0 463 7" />
+            <path d="M 452 2315 L 452 2367" stroke-dasharray="0 0 45 7" />
+            <path d="M 944 1068 L 944 1120" stroke-dasharray="0 0 45 7" />
+            <path d="M 654 2076 L 844 2076" stroke-dasharray="0 0 183 7" />
+            <path d="M 508 2126 L 508 2236" stroke-dasharray="0 0 103 7" />
+            <path d="M 508 2467 L 508 2577" stroke-dasharray="0 0 103 7" />
+            <path d="M 508 2809 L 508 2861" stroke-dasharray="0 0 45 7" />
+            <path d="M 654 2911 L 844 2911" stroke-dasharray="0 0 183 7" />
+            <path d="M 508 2961 L 508 3013" stroke-dasharray="0 0 45 7" />
+            <path d="M 508 1006 L 844 1006" stroke-dasharray="0 0 329 7" />
+            <path d="M 844 1030 L 508 1030" stroke-dasharray="0 0 329 7" />
+            <path d="M 508 1043.5 L 278 1043.5" stroke-dasharray="0 0 223 7" />
+            <path d="M 508 857 L 508 1043.5 L 508 1722" stroke-dasharray="0 0 858 7" />
+            <path d="M 170 1119 L 170 1764.5 A 8 8 0 0 0 178 1772.5 L 362 1772.5" stroke-dasharray="0 0 838.5 7" />
+            <path d="M 1044 1018 L 1072 1018 A 8 8 0 0 1 1080 1026 L 1080 1423.5 A 8 8 0 0 1 1072 1431.5 L 1044 1431.5" stroke-dasharray="0 7 471.5 7" marker-start="url(#workflow-arrow)" />
+            <path d="M 460 1974 L 460 2026" stroke-dasharray="0 0 45 7" />
+            <path d="M 556 2026 L 556 1974" stroke-dasharray="0 0 45 7" />
+            <path d="M 362 1924 L 298 1924 A 8 8 0 0 0 290 1932 L 290 2267.5 A 8 8 0 0 0 298 2275.5 L 362 2275.5" stroke-dasharray="0 0 488.5 7" />
+            <path d="M 564 2367 L 564 2315" stroke-dasharray="0 0 45 7" />
+            <path d="M 362 2405 L 278 2405" stroke-dasharray="0 0 77 7" />
+            <path d="M 278 2429 L 362 2429" stroke-dasharray="0 0 77 7" />
+            <path d="M 1044 2911 L 1072 2911 A 8 8 0 0 0 1080 2903 L 1080 2283.5 A 8 8 0 0 0 1072 2275.5 L 654 2275.5" stroke-dasharray="0 0 1090.5 7" />
+            <path d="M 1044 2911 L 1072 2911 A 8 8 0 0 0 1080 2903 L 1080 1932 A 8 8 0 0 0 1072 1924 L 654 1924" stroke-dasharray="0 0 1442 7" />
+            <path d="M 654 3193.5 L 1170 3193.5 A 8 8 0 0 0 1178 3185.5 L 1178 585 A 8 8 0 0 0 1170 577 L 516 577 A 8 8 0 0 0 508 585 L 508 647" stroke-dasharray="0 0 3873.5 7" />
+          </g>
+          <g class="wf-captions">
+            <rect class="wf-inside" x="902" y="1079" width="84" height="24" rx="4" />
+            <text x="944" y="1096">需要人介入</text>
+            <rect class="wf-inside" x="725" y="2064" width="42" height="24" rx="4" />
+            <text x="746" y="2081">不做</text>
+            <rect x="487" y="2166" width="42" height="24" rx="4" />
+            <text x="508" y="2183">通过</text>
+            <rect x="480" y="2507" width="56" height="24" rx="4" />
+            <text x="508" y="2524">都过了</text>
+            <rect class="wf-inside" x="487" y="2820" width="42" height="24" rx="4" />
+            <text x="508" y="2837">链接</text>
+            <rect class="wf-inside" x="669" y="2899" width="154" height="24" rx="4" />
+            <text x="746" y="2916">不对，回一句话或截图</text>
+            <rect class="wf-inside" x="487" y="2972" width="42" height="24" rx="4" />
+            <text x="508" y="2989">通过</text>
+            <rect x="638" y="994" width="70" height="24" rx="4" />
+            <text x="673" y="1011">用户提问</text>
+            <rect x="618.2" y="1018" width="121.5" height="24" rx="4" />
+            <text transform="translate(679 1030)" y="5">转化为需求、bug</text>
+            <rect x="354" y="1031.5" width="84" height="24" rx="4" />
+            <text x="396" y="1048.5">待对齐事项</text>
+            <rect x="452.4" y="1367.06" width="111.2" height="24" rx="4" />
+            <text x="508" y="1384.06">需求、bug 候选</text>
+            <rect x="128" y="1334.96" width="84" height="24" rx="4" />
+            <text x="170" y="1351.96">目标、资源</text>
+            <rect class="wf-inside" x="1045" y="1212.75" width="70" height="24" rx="4" />
+            <text x="1080" y="1229.75">反复追问</text>
+            <rect class="wf-inside" x="432" y="1985" width="56" height="24" rx="4" />
+            <text x="460" y="2002">给你看</text>
+            <rect class="wf-inside" x="535" y="1991" width="42" height="24" rx="4" />
+            <text x="556" y="2008">要改</text>
+            <rect class="wf-inside" x="226.6" y="2084.75" width="126.8" height="24" rx="4" />
+            <text x="290" y="2101.75">Agent 判断改动小</text>
+            <rect class="wf-inside" x="515" y="2332" width="98" height="24" rx="4" />
+            <text x="564" y="2349">不过，自己改</text>
+            <rect class="wf-inside" x="295" y="2393" width="56" height="24" rx="4" />
+            <text x="323" y="2410">卡住了</text>
+            <rect class="wf-inside" x="289" y="2417" width="56" height="24" rx="4" />
+            <text x="317" y="2434">给结论</text>
+            <rect class="wf-inside" x="844.36" y="2263.5" width="56" height="24" rx="4" />
+            <text x="872.36" y="2280.5">改代码</text>
+            <rect class="wf-inside" x="844.83" y="1912" width="56" height="24" rx="4" />
+            <text x="872.83" y="1929">改文档</text>
+            <rect x="1136" y="1876.68" width="84" height="24" rx="4" />
+            <text x="1178" y="1893.68">开始下一轮</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>图源《该如何八倍速？（结构化版）》。箭头表示工作去向。委派要检查<a href="command-topology.html#dispatch">直接授权边</a>，读写知识库、部署和发布要核对<a href="plugins.html#connections">连接与操作权限</a>。</figcaption>
+    </figure>
+  </section>
+
+  <section id="decisions">
+    <h2>什么时候请人介入？</h2>
+    <ul>
+      <li><strong>协调优先级。</strong>Agent 可以初判一条反馈是否紧急。若要为此推迟另一个团队的交付，Agent 应列出选项和影响，由人协调。</li>
+      <li><strong>解决分工中的例外。</strong>目标、验收条件和授权都明确时，Agent 可以直接推进。遇到疑问，先沿原委派向派活方求证。仍需人做取舍时，主 Agent 带上上下文请示。工具权限审批由有权人在<a href="architecture.html#executor">执行器</a>中处理。</li>
+      <li><strong>判断产品体验。</strong>Agent 先给出自测证据，再提供仅对验收人开放的预览链接或本地试用步骤。人对照目标试用。关联了多个任务时，按各自的<a href="domain-model.html#confirmed">验收条件</a>判断是否完成。</li>
+    </ul>
+  </section>
+
+  <section id="design-checks">
+    <h2>用扫码登录检查设计</h2>
+    <p>沿用<a href="domain-model.html#turn-example">扫码超时的例子</a>。用户在飞书问「二维码过期了，怎么重新扫码？」</p>
+    <table>
+      <thead><tr><th>设计问题</th><th>期望的体验</th></tr></thead>
+      <tbody>
+        <tr><th>能在原处解决吗？</th><td>已有刷新入口时，在原话题说明操作。若用户发来截图显示入口缺失，Agent 带着原话和截图复现，需要跟踪修复时再关联或创建任务。</td></tr>
+        <tr><th>还缺哪个判断？</th><td>已约定显示刷新按钮，Agent 就在授权范围内修复。若要改成自动刷新，Agent 说明两种方式对用户的影响，请人选择。</td></tr>
+        <tr><th>人能当场验收吗？</th><td>提供能直接看到过期状态的试用入口。用户点击「刷新」后应看到新二维码，并能扫码登录。</td></tr>
+        <tr><th>收到反馈后改哪里？</th><td>「点了还是旧码」回到<a href="#build">实现和复测</a>。「我希望过期后自动换码」回到<a href="#proposal">方案讨论</a>，确认后更新验收条件。</td></tr>
+        <tr><th>改动帮到用户了吗？</th><td>发布后观察二维码过期的用户中有多少人最终成功登录。结合仍然失败的反馈，找出用户卡在哪一步，<a href="#triage">重新分流</a>。</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <footer><a href="index.html">返回文档首页</a><a href="domain-model.html">领域模型 →</a></footer>
+</main>
+<script>
+(() => {
+  const viewport = document.getElementById('workflow-viewport')
+  const button = document.getElementById('workflow-zoom')
+  const diagram = viewport.querySelector('svg')
+
+  function toggleZoom(event) {
+    const zoomed = viewport.classList.toggle('zoomed')
+    button.textContent = zoomed ? '适应宽度' : '放大查看'
+    button.setAttribute('aria-pressed', String(zoomed))
+    if (!zoomed || event.currentTarget === button) {
+      viewport.scrollTo(0, 0)
+      return
+    }
+
+    // 窄屏上将点选的分支横向居中，保持阅读高度。
+    const bounds = viewport.getBoundingClientRect()
+    const y = event.clientY - bounds.top
+    const scale = diagram.getBoundingClientRect().width / bounds.width
+    const step = event.target.closest('g[transform]')?.getBoundingClientRect()
+    const center = step && step.width <= bounds.width
+      ? step.left - bounds.left + step.width / 2
+      : (event.clientX - bounds.left) * scale
+    viewport.scrollTo(center - bounds.width / 2, y * (scale - 1))
+  }
+
+  button.hidden = false
+  viewport.tabIndex = 0
+  button.addEventListener('click', toggleZoom)
+  diagram.addEventListener('click', toggleZoom)
+})()
+</script>
+</body>
+</html>

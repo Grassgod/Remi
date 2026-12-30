@@ -155,7 +155,8 @@ footer { margin-top: 38px; padding-block: 18px; border-top: 1px solid var(--line
   <p class="intro">桌面端负责展示和交互。Remi Server 常驻云端，管理消息渠道、Personal Agent 和任务分发。首个执行器选用 T3 Code Server。退出桌面后，飞书仍能送来消息，在线的执行环境可以继续工作。</p>
   <section id="global">
     <h2>全局架构总览</h2>
-    <p>Remi 过滤消息、核验权限并分发工作。T3 执行并汇总结果，Remi 将答复交给客户端或原消息渠道。图中蓝线表示请求和事件，红线表示结果和回执，虚线表示持久化记录。</p>
+    <p>Remi 过滤消息、核验权限并分发工作。T3 执行并汇总结果，Remi 将答复交给客户端或原消息渠道。何时需要人做取舍或验证体验，见<a href="product-design.html#flow">人和 Agent 的分工图</a>。</p>
+    <p>图中蓝线表示请求和事件，红线表示结果和回执，虚线表示持久化记录。</p>
     <figure class="global-architecture-frame" aria-label="Remi 全局架构图">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1510" width="1600" height="990" role="img" aria-labelledby="global-architecture-title global-architecture-desc">
   <title id="global-architecture-title">Remi 全局架构</title>
